@@ -36,14 +36,14 @@ Für Arbeiten an den Klemmen gelten die Hinweise zur [Sicherheit](anschluss#sich
 
 | Was du siehst | Was hilft |
 |---|---|
-| „Sender ausgeschaltet“ | Schalte ihn auf der Seite der Bridge ein, siehe [Sender einschalten](anschluss#sender-einschalten). |
+| „Sender ausgeschaltet“ | Schalte ihn auf der Seite der Bridge ein, siehe [Sender einschalten](anschluss#sender-einschalten). Beim M5Stack Core2 ist das nach jedem Neustart nötig. |
 | „Sender startet“ | Warte ab. Beim ersten Mal hört die Bridge zehn Minuten mit, nach einem Neustart eine Minute. |
 | „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfe, ob die Heizung Strom hat. Sieh dann auf der Seite der Bridge unter „Board ändern“ nach, ob das richtige Board ausgewählt ist. Stellst du es um, schalte danach den Sender wieder ein. Liegt es daran nicht, zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, prüfe die [Adern an den Klemmen](anschluss#anschliessen), bei ausgeschaltetem Kessel wie in Schritt 1 und 2. Stimmen auch die, [frag nach](#nachfragen). |
 | „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, prüfe die [Adern an den Klemmen](anschluss#anschliessen), bei ausgeschaltetem Kessel wie in Schritt 1 und 2. Stimmen auch die, [frag nach](#nachfragen). |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. Du kannst sie [entfernen](einstellungen#bridge-entfernen). |
-| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. Hast du nur eine, lass den Sender ausgeschaltet und [frag nach](#nachfragen). Geräte der Heizung bleiben angeschlossen. |
+| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Sind zwei Bridges angeschlossen, zieh bei einer zuerst das Netzteil und dann das LON-Kabel ab. Schalte an der anderen den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. Hast du nur eine, lass den Sender ausgeschaltet und [frag nach](#nachfragen). Geräte der Heizung bleiben angeschlossen. |
 | „Fehler beim Senden“ | Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Stimmt sie, tausche den RS-485-Baustein. Steck danach zuerst das LON-Kabel und dann das Netzteil wieder ein und schalte den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. |
-| „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
+| „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Heizung“ oder „Sender“. |
 | „Keine Geräte gefunden“ | Prüfe, ob die Heizung eingeschaltet ist, und wähle auf der Seite der Bridge „Suchen“. Findet sie wieder nichts, zieh Netzteil und LON-Kabel ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, [frag nach](#nachfragen). |
 {: .faelle}
 

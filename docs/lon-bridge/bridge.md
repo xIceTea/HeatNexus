@@ -31,8 +31,9 @@ Die Firmware ist für beide Boards dieselbe.
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
 | Strom | Eigenes USB-Netzteil ohne Schutzkontakt (Schutzklasse II, Zeichen mit zwei Quadraten ineinander) |
 
-Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie nimmt den Sender vom Bus, wenn das Board hängen
-bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen.
+Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie soll den Sender vom Bus nehmen, wenn das Board hängen
+bleibt. Ihre Zeiten sind berechnet, aber noch nicht gemessen, auch nicht bei Wärme am Kessel. Ein Widerstand von DE nach
+Plus würde die Zeitabschaltung außer Kraft setzen.
 
 **Miss deshalb vor dem Verdrahten** zwischen DE und VCC, während der Baustein ohne Strom ist. Zeigt das Messgerät weniger
 als 100 kΩ, sitzt dort vermutlich so ein Widerstand. Verwende den Baustein dann nicht.
@@ -60,7 +61,8 @@ Miss nach dem Verdrahten noch einmal, ohne USB-Kabel und ohne Verbindung zum Kes
 ## M5Stack Core2
 
 Die zweite Möglichkeit ist ein M5Stack Core2 mit COMMU-Modul. Er ist nur zum Ausprobieren gedacht, denn ihm fehlt die
-Zeitabschaltung.
+Zeitabschaltung. Deshalb ist sein Sender nach jedem Neustart ausgeschaltet, auch nach einem Stromausfall oder einem Update
+der Firmware. Schalte ihn dann auf der Seite der Bridge wieder ein.
 
 **Nimm vor dem Aufstecken des Moduls den Boden mit dem Akku ab**, wie es [M5Stack](https://docs.m5stack.com/en/core/core2)
 vorschreibt. Mit Akku läuft die Bridge nach dem Ziehen des Netzteils weiter und kann weiter senden. Prüfe es vor dem

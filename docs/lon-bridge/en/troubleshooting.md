@@ -36,14 +36,14 @@ For work on the terminals, see the notes on [safety](wiring#safety).
 
 | What you see | What helps |
 |---|---|
-| “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
+| “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). The M5Stack Core2 needs this after every restart. |
 | “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
 | “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. If that is not the cause, unplug the power supply and the LON cable of the bridge and [measure the wiring](bridge#measure-the-wiring). If it is correct, check the [wires at the terminals](wiring#connect) with the boiler switched off as in steps 1 and 2. If they are correct too, [ask](#ask). |
 | “Reception error” | The bridge only receives unreadable data. Unplug the power supply and the LON cable of the bridge and [measure the wiring](bridge#measure-the-wiring). If it is correct, check the [wires at the terminals](wiring#connect) with the boiler switched off as in steps 1 and 2. If they are correct too, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
-| “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the LON cable of one of them. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If you only have one, leave the transmitter off and [ask](#ask). Devices of the heating system stay connected. |
+| “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the power supply of one of them and then its LON cable. On the other one, turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If you only have one, leave the transmitter off and [ask](#ask). Devices of the heating system stay connected. |
 | “Transmission error” | Unplug the power supply and the LON cable of the bridge and [measure the wiring](bridge#measure-the-wiring). If it is correct, replace the RS-485 module. Then plug in the LON cable first and the power supply second, and turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). |
-| “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
+| “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Heating system” or “Transmitter”. |
 | “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, unplug the power supply and the LON cable and [measure the wiring](bridge#measure-the-wiring). If it is correct, [ask](#ask). |
 {: .faelle}
 

@@ -13,8 +13,9 @@ sprache: en
 - **There is mains voltage inside the boiler and the controller.** Before opening it, disconnect every
   supply, secure it against being switched back on and check that it is dead. Unplug the power supply of the bridge as well.
 - **The bridge is connected to the bus of the controller.** A transmitter that hangs can block the bus and put the heating
-  system into a fault. For this reason, do not turn it on for the first time during frost. With
-  the ESP32 board, the transmitter can stay on afterwards.
+  system into a fault. For this reason, do not turn it on for the first time during frost. On
+  the ESP32 board, the [timeout circuit](bridge#esp32-board) is meant to prevent this. It has not been measured yet, so check
+  the heating system more often in the first few days.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit, so do not leave its transmitter on
   unattended. Without the [conversion](bridge#m5stack-core2), do not turn it on at all.
 - **If the heating system reports a fault,** unplug the power supply of the bridge and then its LON cable. Do not cut the
@@ -83,7 +84,7 @@ Have the wiring diagram of the boiler, the labelled LON cable, the [power supply
 1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in with
    its password.
 2. Once “LON bus detected” appears under “Heating system”, click “Turn on transmitter”. The bridge listens for another ten
-   minutes before it transmits for the first time. The remaining time is shown under “Transmitter”.
+   minutes before it transmits for the first time. The remaining time is shown under “Heating system”.
 3. The open page then searches for devices. You are done when your boiler is shown next to “Heating system”.
 
 {% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=545 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}

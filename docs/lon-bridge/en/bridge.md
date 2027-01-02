@@ -31,8 +31,9 @@ Both boards use the same firmware.
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
 | Power | Its own USB power supply without an earth contact (protection class II, symbol with two nested squares) |
 
-The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
-hangs. A resistor from DE to plus would disable this circuit.
+The capacitor, resistors and diode form a timeout circuit, which is meant to take the transmitter off the bus if the
+board hangs. Its timing has been calculated but not measured yet, not even at the temperatures near a boiler. A resistor
+from DE to plus would disable this circuit.
 
 **To rule that out, measure between DE and VCC before wiring**, with the module unpowered. If the meter shows less than
 100 kΩ, there is probably such a resistor. Do not use the module in that case.
@@ -60,7 +61,8 @@ Measure again after wiring, with the USB cable unplugged and no connection to th
 ## M5Stack Core2
 
 The second option is an M5Stack Core2 with COMMU module. It is only meant for trying things out, because it has no
-timeout circuit.
+timeout circuit. For this reason, its transmitter is off after every restart, including after a power cut or a firmware
+update. Turn it on again on the bridge page.
 
 **Remove the bottom with the battery before you stack the module**, as [M5Stack](https://docs.m5stack.com/en/core/core2)
 requires. With a battery, the bridge keeps running after you unplug the power supply and can keep transmitting. Check this

@@ -91,6 +91,10 @@ def test_liste_nennt_nur_enthaltenes_mit_seinem_text(bau: Path) -> None:
         "mDNS-Text",
     ):
         assert liste.count(text) == 1, text
+    assert liste.startswith("Die Firmware der HeatNexus LON-Bridge steht unter der GNU General")
+    assert "https://github.com/xIceTea/HeatNexus" in liste, (
+        "Wer die Datei hat, findet den Quelltext"
+    )
     assert "Copyright (c) 2001 Beispiel" in liste, "Der Kopf einer Datei gilt zusätzlich"
     assert "Copyright (C) 2006 Jemand\n\nRedistribution and use" in liste
     assert "spiffs" not in liste

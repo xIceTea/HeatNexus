@@ -14,7 +14,8 @@ sprache: de
   sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Zieh auch das Netzteil der Bridge.
 - **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die Heizung auf Störung
   bringen. Schalte ihn deshalb nicht bei Frost zum ersten Mal ein.
-  Am ESP32-Board kann er danach eingeschaltet bleiben.
+  Am ESP32-Board soll die [Zeitabschaltung](bridge#esp32-board) das verhindern. Sie ist noch nicht gemessen, sieh deshalb
+  in den ersten Tagen öfter nach der Heizung.
 - **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung, deshalb bleibt sein Sender nicht
   unbeaufsichtigt eingeschaltet. Ohne [Umbau](bridge#m5stack-core2) schaltest du ihn gar nicht ein.
 - **Meldet die Heizung eine Störung,** ziehe das Netzteil der Bridge und dann ihr LON-Kabel. Schalte den Kessel nicht
@@ -85,7 +86,7 @@ Bridge bereit.
 1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich mit ihrem Passwort
    an.
 2. Sobald unter „Heizung“ „LON-Bus erkannt“ steht, klicke auf „Sender einschalten“. Die Bridge hört noch zehn Minuten mit,
-   bevor sie zum ersten Mal sendet. Die Restzeit steht unter „Sender“.
+   bevor sie zum ersten Mal sendet. Die Restzeit steht unter „Heizung“.
 3. Danach sucht die geöffnete Seite nach Geräten. Fertig ist es, wenn neben „Heizung“ dein Kessel steht.
 
 {% include bild.html name="lon-seite" breite=420 hoehe=545 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}

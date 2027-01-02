@@ -39,8 +39,14 @@ def lizenzen(bau: Path) -> str:
             # Dieselben Worte mit anderem Umbruch sind derselbe Text.
             texte[gleich.setdefault(" ".join(text.split()), text.strip())].add(baustein)
     teile = [
+        "Die Firmware der HeatNexus LON-Bridge steht unter der GNU General Public License, Version 3,\n"
+        "mit einer zusätzlichen Erlaubnis. Lizenz und Quelltext stehen im Ordner firmware/lon-bridge\n"
+        "unter https://github.com/xIceTea/HeatNexus, den genauen Stand nennt „commit“ in fassung.json.\n"
+        "The HeatNexus LON-Bridge firmware is licensed under the GNU General Public License, version 3,\n"
+        "with an additional permission. License and source code are in the folder firmware/lon-bridge\n"
+        "at https://github.com/xIceTea/HeatNexus; “commit” in fassung.json names the exact revision.",
         "Fremde Bausteine in der Firmware der HeatNexus LON-Bridge und ihre Lizenzen.\n"
-        "Third-party components in the HeatNexus LON-Bridge firmware and their licenses."
+        "Third-party components in the HeatNexus LON-Bridge firmware and their licenses.",
     ]
     for text, namen in sorted(texte.items(), key=lambda t: sorted(t[1])):
         teile.append("\n".join(["=" * 78, ", ".join(sorted(namen)), "=" * 78, "", text]))
