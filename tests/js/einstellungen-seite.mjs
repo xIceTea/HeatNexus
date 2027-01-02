@@ -245,6 +245,30 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(s.taste("Speichern").disabled, "Fehler: Speichern ist gesperrt", s.taste("Speichern").disabled);
 }
 
+// --- Der Server nennt ein Feld, das der Nutzer nicht geändert hat -------------------
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].steuerungen[0].felder.push(
+    feld("lager_messwert", "lager", "entitaet", "Messender Sensor", null, { grenzen: { domain: ["sensor"] } }),
+    feld("lager_voll", "lager", "zahl", "Voller Bestand", null),
+    feld("lager_messwert_2", "lager", "entitaet", "Messender Sensor", null, { grenzen: { domain: ["sensor"] } })
+  );
+  const s = await seite({
+    antwort,
+    ziel: { eintrag: "e1", stelle: 0, bereich: "lager" },
+    speichern: () => Promise.reject(Object.assign(new Error("lager_voll"), { code: "lagersensor_voll" })),
+  });
+  const sensor = s.bei("e1|192.0.2.10|lager_messwert");
+  for (const feldknoten of [sensor, s.bei("e1|192.0.2.10|lager_messwert_2")]) {
+    feldknoten.value = "sensor.aussen";
+    feldknoten.ausloesen("input");
+  }
+  await s.ablaufen();
+  const fehler = s.baum.querySelectorAll(".es-fehler").filter((k) => !k.hidden).map((k) => k.textContent);
+  pruefen(fehler.length === 1 && fehler[0].includes("fehlt der volle Bestand"), "Fehler: der Grund steht nur an der Änderung desselben Kessels", fehler);
+  pruefen(s.taste("Speichern").disabled, "Fehler: ein fehlendes Feld sperrt das Speichern", s.taste("Speichern").disabled);
+}
+
 // --- Der Eintrag lädt neu: warten, kein Fehler -------------------------------------
 {
   let stand = daten(steuerung("Haus 1", "192.0.2.10"));
@@ -381,6 +405,19 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
 }
 
 // --- Strompreis: Felder nach der Wahl, Endpreis aus dem Entwurf --------------------------------
+for (const [sensor, erwartet] of [["sensor.lager", "Eingerichtet"], [null, ""]]) {
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("lager_messwert", "lager", "entitaet", "Messender Sensor", sensor));
+  const zeile = (await seite({ antwort })).zeilen().find((z) => z.textContent.includes("Brennstofflager"));
+  pruefen(zeile && zeile.querySelector(".es-kurz").textContent === erwartet, `Brennstofflager: eigener Bereich, Kurzwert „${erwartet}“`, zeile && zeile.textContent);
+}
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("lager_min", "lager", "entitaet", "Schalter „Min“", null, { erklaerung: "Schaltet bei wenig Vorrat." }));
+  const text = (await seite({ antwort, ziel: { eintrag: "e1", stelle: 0, bereich: "lager" } })).text();
+  pruefen(text.includes("Schaltet bei wenig Vorrat."), "Brennstofflager: die Erklärung steht am Feld", text);
+}
+
 {
   const bei = (...paare) => ({ nur_bei: Object.fromEntries(paare) });
   const ausEntitaet = ["strompreis_art", "entitaet"];

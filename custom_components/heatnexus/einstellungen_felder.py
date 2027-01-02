@@ -26,7 +26,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 import voluptuous as vol
 
-from . import abrufwahl, strompreis
+from . import abrufwahl, pelletpreis_felder, strompreis
 from .client.abrufumfang import abrufminuten
 from .const import (
     ABRUF_FELDER,
@@ -84,7 +84,9 @@ VERBINDUNG = "verbindung"
 ABRUF = "abruf"
 WERTE = "werte"
 STROMPREIS = "strompreis"
+PELLETPREIS = "pelletpreis"
 OBERFLAECHE = "oberflaeche"
+LAGER = "lager"
 ERWEITERT = "erweitert"
 
 UMFANG = "umfang"
@@ -104,6 +106,7 @@ BEREICHE = {
     **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
     **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
+    **dict.fromkeys(pelletpreis_felder.OPTIONEN, PELLETPREIS),
     **dict.fromkeys(
         (
             CONF_HILFE,
@@ -117,6 +120,12 @@ BEREICHE = {
         OBERFLAECHE,
     ),
 }
+
+
+def _bereich(kennung: str) -> str:
+    """Der Abschnitt der Seite; die Lagerfelder tragen ab dem zweiten Kessel eine Nummer."""
+    return LAGER if kennung.startswith("lager_") else BEREICHE.get(kennung, ERWEITERT)
+
 
 # Felder, die nur bei einer Wahl in anderen Feldern gelten.
 NUR_BEI = strompreis.NUR_BEI | {s: {CONF_ABRUF: PROFIL_INDIVIDUELL} for s, *_ in ABRUFMINUTEN}
@@ -280,6 +289,23 @@ def _grenzen(kennung: str, pruefer: Any) -> dict[str, Any] | None:
     return None
 
 
+def _lager_beschriften(felder: Mapping[str, Feld]) -> None:
+    """Der Bereich heißt schon „Brennstofflager“: Namen ohne Vorsatz."""
+    lager = {k: f for k, f in felder.items() if _bereich(k) == LAGER}
+    zwei_kessel = any(k.endswith("_2") for k in lager)
+    for feld in lager.values():
+        if not zwei_kessel:
+            feld.angaben["name"] = feld.angaben["name"].partition(": ")[2] or feld.angaben["name"]
+
+
+def _erklaeren(felder: Mapping[str, Feld], schritt: str, texte: Mapping[str, str]) -> None:
+    """Lager und Pelletpreis tragen die Erklärung aus dem Dialog, am zweiten Kessel nicht noch einmal."""
+    praefix = f"component.{DOMAIN}.options.step.{schritt}.data_description."
+    for kennung, feld in felder.items():
+        if _bereich(kennung) in (LAGER, PELLETPREIS) and not kennung.endswith("_2"):
+            feld.angaben["erklaerung"] = texte.get(praefix + kennung)
+
+
 def _beschreiben(
     hass: HomeAssistant, schema: vol.Schema, schritt: str, texte: Mapping[str, str]
 ) -> dict[str, Feld]:
@@ -301,7 +327,7 @@ def _beschreiben(
             pruefer,
             {
                 "kennung": kennung,
-                "bereich": BEREICHE.get(kennung, ERWEITERT),
+                "bereich": _bereich(kennung),
                 "art": art,
                 "name": texte.get(f"component.{DOMAIN}.options.step.{schritt}.data.{name}")
                 or texte.get(f"component.{DOMAIN}.selector.einstellungen.options.{name}", name),
@@ -312,6 +338,8 @@ def _beschreiben(
                 "nur_bei": NUR_BEI.get(kennung),
             },
         )
+    _lager_beschriften(felder)
+    _erklaeren(felder, schritt, texte)
     return felder
 
 

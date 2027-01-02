@@ -26,6 +26,7 @@ from . import (
     haus,
     heizkostenlauf,
     meldungszahl,
+    pelletpreislauf,
     pflege,
     pflegelauf,
     quellenziele,
@@ -244,6 +245,8 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
                 teil(hass, sammler, stand)
         with _einzeln(sammler, "_nacht_einsetzen"):
             await _nacht_einsetzen(hass, stand, vorhersagen)
+        with _einzeln(sammler, "pelletpreis"):
+            await pelletpreislauf.einsetzen(hass, sammler, stand)
         anlagen[anlage_id] = stand
     connection.send_result(msg["id"], {"anlagen": anlagen})
 

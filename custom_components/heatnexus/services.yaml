@@ -351,7 +351,8 @@ brennstoff_lieferung_loeschen:
   name: Lieferung löschen
   description: >-
     Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern
-    danach kein Rest eingetragen und kein Vorrat gezählt wurde.
+    danach kein Rest eingetragen und kein Vorrat gezählt wurde. Auch ein Eintrag
+    von „Min“ lässt sich löschen.
   target:
     entity:
       integration: heatnexus

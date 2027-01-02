@@ -30,6 +30,11 @@ const T_UNGUELTIG = t("Dieser Wert passt nicht in das Feld.");
 const FEHLER = {
   falscher_typ: T_UNGUELTIG,
   wert_ungueltig: T_UNGUELTIG,
+  lagersensor_doppelt: t("Diese Entität ist schon einem Lager zugeordnet."),
+  lagersensor_bestand: t("Der Bestand bei „Min“ fehlt oder ist nicht kleiner als der volle Bestand."),
+  lagersensor_voll: t("Für „Max“ und für einen Sensor in Prozent fehlt der volle Bestand."),
+  lagersensor_einheit: t("Die Einheit dieses Sensors passt nicht zum Brennstoff."),
+  lagersensor_eigener: t("HeatNexus rechnet diesen Wert selbst. Wähle den Sensor, der im Lager misst."),
   zu_viele_werte: t("Höchstens 500 einzelne Werte sind möglich."),
   umfang_doppelt: t("Bitte ändere erst den Umfang und speichere. Danach kannst du die Bedienebenen ändern."),
 };
@@ -305,12 +310,22 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     _esAblehnen(err, { gespeichert = true } = {}) {
       if (err && this._ewAblehnen(err)) return;
       const text = FEHLER[err && err.code];
-      const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
+      const treffer = this._esBetroffen(err && err.message);
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
       else {
         console.warn("HeatNexus: Einstellungen abgelehnt", err);
         if (gespeichert) this._melden("Die Einstellungen konnten nicht gespeichert werden.");
       }
+    }
+
+    /** Die Änderungen, zu denen eine Ablehnung gehört: das genannte Feld, sonst die desselben Kessels in seinem Bereich. */
+    _esBetroffen(kennung) {
+      const entwurf = [...this._es.entwurf];
+      const genannt = entwurf.filter(([, { feld }]) => feld.kennung === kennung);
+      if (genannt.length) return genannt;
+      const nummer = (feld) => (/_\d+$/.exec(feld) || [""])[0];
+      return entwurf.filter(([, { eintrag, adresse, feld }]) => nummer(feld.kennung) === nummer(kennung || "") &&
+        this._esFelder(eintrag, adresse).some((f) => f.kennung === kennung && f.bereich === feld.bereich));
     }
 
     _esVerwerfen() {

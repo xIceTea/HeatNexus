@@ -189,6 +189,15 @@ Im Fenster des Vorrats stehen die Lieferungen und die Kosten je Kalenderjahr. Un
 eingerechnet. Von September bis April kommt eine Spanne für kaltes und mildes Wetter dazu,
 sobald genug Heiztage vorliegen.
 
+Ist in den [Einstellungen](EINRICHTUNG#einstellungen-im-panel) eine Entität mit dem
+Pelletpreis gewählt, kommen der heutige Preis, sein Abstand zur letzten Lieferung und die
+Kosten einer gleich großen Lieferung dazu. „Bestellen bis“ nennt den letzten Tag, an dem du
+für einen kalten Winter bestellen solltest.
+
+Auch ein eigener Füllstandssensor lässt sich in den Einstellungen unter „Brennstofflager“
+zuordnen. Ein messender Sensor ersetzt den gerechneten Vorrat. Ein Schalter für „Min“ oder
+„Max“ gleicht ihn ab, sobald er zehn Minuten lang geschaltet ist.
+
 Der Sensor „Brennstoffenergie“ zählt den Verbrauch in kWh. Im Energie-Dashboard trägst du
 ihn als Gasquelle ein.
 

@@ -93,3 +93,90 @@ def test_ein_genau_gezaehlter_rest_lernt_keine_korrektur(weise):
 
     for korrektur in haus.archiv.lager(KESSEL)["korrekturen"]:
         assert korrektur == pytest.approx(1.0, abs=0.03)
+
+
+def schalten(haus: Haus, art: str, stand: float) -> None:
+    """„Min“ oder „Max“ schaltet jetzt, nach einem Tag im anderen Zustand; der wahre Vorrat ist `stand`."""
+    from custom_components.heatnexus.befund import brennstoff, brennstofflauf
+
+    def werten(erreicht: bool, seit: datetime) -> None:
+        lager = haus.vorgabe | haus.archiv.lager(KESSEL)
+        heute = haus.zeit.date()
+        neu = brennstoff.schalter_werten(
+            lager,
+            art,
+            erreicht,
+            "binary_sensor.lager",
+            seit,
+            haus.zeit,
+            stand,
+            lambda: brennstofflauf.verbrauch_roh(haus.archiv, KESSEL, lager, heute),
+        )
+        brennstofflauf.ablegen(haus.archiv, KESSEL, haus.vorgabe, neu)
+
+    werten(False, haus.zeit - timedelta(days=1))
+    werten(True, haus.zeit - timedelta(minutes=10))
+    haus.wahr = stand
+
+
+@pytest.mark.parametrize("weise", ["zaehler", "waerme"])
+@pytest.mark.parametrize("art", ["min", "max"])
+def test_nach_einem_schalter_zaehlt_nur_der_rest_des_tages(weise, art):
+    haus = Haus(weise)
+    haus.stunden(24 + 8)
+    haus.liefern(3.0, rest=0.0)
+    haus.stunden(24 * 20 + 9)
+    schalten(haus, art, 2.0)
+    haus.stunden(7 + 48)
+
+    # Was „Min“ dabei lernt, gehört nicht zur Frage.
+    lager = haus.archiv.lager(KESSEL) | {"korrekturen": []}
+    haus.archiv.lager_setzen(KESSEL, lager)
+    assert haus.gerechnet == pytest.approx(haus.wahr, abs=0.005)
+
+
+@pytest.mark.parametrize("weise", ["zaehler", "waerme"])
+@pytest.mark.parametrize("menge", [0.5, 3.0])
+def test_eine_lieferung_nach_max_zaehlt_ab_ihrer_stunde(weise, menge):
+    haus = Haus(weise)
+    haus.stunden(24 + 8)
+    haus.liefern(1.0, rest=0.0)
+    haus.stunden(24 * 3 + 5)
+    schalten(haus, "max", 4.0)
+    haus.stunden(24 * 10 + 3)
+    haus.liefern(menge)
+    # Mehr als „voll“ passt nicht hinein.
+    haus.wahr = min(haus.wahr, 4.0)
+    haus.stunden(8 + 48)
+
+    assert haus.gerechnet == pytest.approx(haus.wahr, abs=0.005)
+
+
+@pytest.mark.parametrize("weise", ["zaehler", "waerme"])
+def test_eine_lieferung_nach_messwert_zieht_den_tag_einmal_ab(weise):
+    from custom_components.heatnexus.befund import brennstofflauf, lagersensor
+
+    haus = Haus(weise)
+    haus.stunden(24 + 8)
+    haus.liefern(3.0, rest=0.0)
+    haus.stunden(24 * 5 + 15)
+    # Gemessen um 23 Uhr, geliefert am nächsten Tag um 14 Uhr.
+    lager = haus.vorgabe | haus.archiv.lager(KESSEL)
+    gemessen = lagersensor.messen(lager, round(haus.wahr, 3), haus.zeit)
+    brennstofflauf.ablegen(haus.archiv, KESSEL, haus.vorgabe, gemessen)
+    haus.stunden(15)
+    haus.liefern(1.0)
+    haus.stunden(10 + 24)
+
+    assert haus.gerechnet == pytest.approx(haus.wahr, abs=0.005)
+
+
+def test_min_lernt_erst_ab_nennenswertem_verbrauch():
+    haus = Haus("zaehler")
+    haus.stunden(24 + 8)
+    haus.liefern(3.0, rest=0.0)
+    haus.stunden(48)
+    schalten(haus, "min", round(haus.wahr - 0.05, 3))
+
+    assert haus.archiv.lager(KESSEL)["lieferungen"][-1]["gemessen"] == "min"
+    assert haus.archiv.lager(KESSEL)["korrekturen"] == []

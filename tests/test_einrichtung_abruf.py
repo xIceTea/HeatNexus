@@ -46,7 +46,7 @@ async def _optionen(geraeteinfo: dict, monkeypatch):
 
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
     client.geraeteinfo = dict(geraeteinfo)
-    coordinator = SimpleNamespace(client=client, takt=60, protokoll=None)
+    coordinator = SimpleNamespace(client=client, takt=60, protokoll=None, data=None)
     eintrag = SimpleNamespace(options={}, runtime_data={"coordinators": {HOST: coordinator}})
     optionen = WindhagerOptionsFlow()
     optionen.hass = None

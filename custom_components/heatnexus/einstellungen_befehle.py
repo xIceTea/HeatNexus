@@ -5,7 +5,7 @@ Gespeichert wird über denselben Weg wie im Options-Dialog. Ein Passwort steht i
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
-from . import abrufwahl, aufnehmen
+from . import abrufwahl, aufnehmen, lagersensor_felder, pelletpreis_felder
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
 from .anordnung import (
     GESEHENLISTE,
@@ -25,6 +25,7 @@ from .anordnung import (
     ignorierte_vorschlaege,
     vorschlaege_ignorieren,
 )
+from .befund.pelletpreislauf import grund_ohne_vergleich
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
 from .client.transport import netzadresse, port_von
@@ -124,6 +125,9 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     eintraege = []
     for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
+        if preis := felder.get(pelletpreis_felder.CONF_ENTITAET):
+            grund = await grund_ohne_vergleich(hass, entry.options or {})
+            preis.angaben["stand"] = pelletpreis_felder.stand(hass, grund)
         alle = [feld.angaben for feld in felder.values()]
         steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
         for angaben in (alle, *(s["felder"] for s in steuerungen)):
@@ -193,7 +197,8 @@ def _steuerungseingabe(
         formular[CONF_LEVELS] = [e for e in ALL_LEVELS if e in ebenen]
         formular[CONF_ENABLE_ADVANCED] = aktiv
     kandidaten = zusatzkandidaten(entry, host)
-    eingabe = steuerung_lesen(je_anlage, formular, kandidaten)
+    kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+    eingabe = steuerung_lesen(je_anlage, formular, kandidaten, list(kessel))
     if CONF_ZUSATZWERTE in geaendert:
         return mit_einzelwerten(eingabe, kandidaten, geaendert[CONF_ZUSATZWERTE])
     bisher = list(je_anlage.get(CONF_ZUSATZWERTE, []))
@@ -233,6 +238,15 @@ def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str
     return tage
 
 
+def _lagersensoren_pruefen(
+    hass: HomeAssistant, entry: ConfigEntry, kuenftig: dict[str, Any], hosts: Iterable[str]
+) -> None:
+    for host in hosts:
+        kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+        if gefunden := lagersensor_felder.fehler(hass, entry, kuenftig, host, kessel):
+            raise EingabeAbgelehnt(*gefunden)
+
+
 @callback
 def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict) -> dict:
     """Erst alles prüfen und die Folge bestimmen, dann alles zusammen speichern."""
@@ -268,6 +282,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
             hass.config_entries.async_update_entry(entry, options=optionen)
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
+    _lagersensoren_pruefen(hass, entry, kuenftig, eingaben)
     _listen_setzen(kuenftig, haken)
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
     ergebnis |= _neuladen(ergebnis["folge"], haken)

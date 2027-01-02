@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Price entity",
           "strompreis_liefert": "The entity provides",
           "strompreis_zuschlag": "Surcharge per kWh",
-          "strompreis_steuer": "Tax"
+          "strompreis_steuer": "Tax",
+          "pelletpreis_entitaet": "Pellet price",
+          "pelletpreis_einheit": "Price applies",
+          "pelletpreis_vorlauf": "Delivery time"
         },
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. In gentle mode, measured values are read every {mess_schongang}; the “Custom” profile uses its own minutes. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor with the price in ct/kWh, €/kWh or €/MWh, for example from EPEX Spot, Nord Pool or Tibber.",
           "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
           "strompreis_zuschlag": "Grid, levies and the supplier's markup without tax. Only applies to the market price.",
-          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price."
+          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price.",
+          "pelletpreis_entitaet": "Entity with the price of loose pellets per tonne or per kg. Without it, the price and “Order by” are missing next to the stock.",
+          "pelletpreis_einheit": "Only needed if the entity reports only the currency or no unit.",
+          "pelletpreis_vorlauf": "Days from order to delivery. HeatNexus subtracts them from the day the storage would be empty in a cold winter. The result is “Order by”."
         }
       },
       "system": {
@@ -275,7 +281,21 @@
           "stromtarif": "Supply electricity prices to the Energy Pilot (preview)",
           "hybridpreis": "Send the electricity price to the hybrid manager (preview)",
           "wp_stromzaehler": "Electricity meter of the heat pump",
-          "stromtarif_quelle": "Price entity"
+          "stromtarif_quelle": "Price entity",
+          "lager_min": "Storage: “Min” switch",
+          "lager_min_sinn": "Storage: “Min” is reached when the switch is",
+          "lager_min_bestand": "Storage: Stock at “Min”",
+          "lager_max": "Storage: “Max” switch",
+          "lager_max_sinn": "Storage: “Max” is reached when the switch is",
+          "lager_messwert": "Storage: Measuring sensor",
+          "lager_voll": "Storage: Full stock",
+          "lager_min_2": "Storage of the second boiler: “Min” switch",
+          "lager_min_sinn_2": "Storage of the second boiler: “Min” is reached when the switch is",
+          "lager_min_bestand_2": "Storage of the second boiler: Stock at “Min”",
+          "lager_max_2": "Storage of the second boiler: “Max” switch",
+          "lager_max_sinn_2": "Storage of the second boiler: “Max” is reached when the switch is",
+          "lager_messwert_2": "Storage of the second boiler: Measuring sensor",
+          "lager_voll_2": "Storage of the second boiler: Full stock"
         },
         "data_description": {
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
@@ -313,7 +333,21 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. On the InfoWIN Touch, “Automatic” means: gentle mode, {laufzeit} days.\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Custom | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nThe times are estimates. In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. In standard mode the polling interval applies.\n\n**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system. On the \"Maintenance\" tab, card \"Polling\", you can deselect functions to save requests.",
           "abruf_messwerte": "Only applies to the “Custom” profile, for temperatures, pumps and thermostat. The duration of ignition and burnout only appears at 1 min.",
           "abruf_betriebswerte": "Only applies to the “Custom” profile, for calculated setpoints and the operating mode. HeatNexus reads them at most as often as the measured values.",
-          "abruf_einstellwerte": "Only applies to the “Custom” profile, for settings and counter readings. HeatNexus reads them at most as often as the operating values."
+          "abruf_einstellwerte": "Only applies to the “Custom” profile, for settings and counter readings. HeatNexus reads them at most as often as the operating values.",
+          "lager_min": "Switches when the fuel is used up to this height. HeatNexus then sets the stock and corrects the calculated consumption. The switch counts once it has stayed that way for ten minutes.",
+          "lager_min_bestand": "The amount left in storage when “Min” switches.",
+          "lager_max": "Optional. Switches when the storage is full and sets the stock to the full amount.",
+          "lager_messwert": "The measured value replaces the calculated stock. Units: pellets %, kg or t; wood chips %, Srm or m³; logs %, kg or Rm.",
+          "lager_voll": "The stock bar measures against it. Required for “Max” and for a sensor in percent. Without a sensor the value is not saved.",
+          "lager_min_sinn": "Some switches turn off when the level is reached, for example a normally closed contact.",
+          "lager_max_sinn": "Some switches turn off when the level is reached, for example a normally closed contact.",
+          "lager_min_2": "As for the first boiler.",
+          "lager_min_sinn_2": "As for the first boiler.",
+          "lager_min_bestand_2": "As for the first boiler.",
+          "lager_max_2": "As for the first boiler.",
+          "lager_max_sinn_2": "As for the first boiler.",
+          "lager_messwert_2": "As for the first boiler.",
+          "lager_voll_2": "As for the first boiler."
         }
       },
       "system_bus": {
@@ -355,7 +389,21 @@
           "stromtarif": "Supply electricity prices to the Energy Pilot (preview)",
           "hybridpreis": "Send the electricity price to the hybrid manager (preview)",
           "wp_stromzaehler": "Electricity meter of the heat pump",
-          "stromtarif_quelle": "Price entity"
+          "stromtarif_quelle": "Price entity",
+          "lager_min": "Storage: “Min” switch",
+          "lager_min_sinn": "Storage: “Min” is reached when the switch is",
+          "lager_min_bestand": "Storage: Stock at “Min”",
+          "lager_max": "Storage: “Max” switch",
+          "lager_max_sinn": "Storage: “Max” is reached when the switch is",
+          "lager_messwert": "Storage: Measuring sensor",
+          "lager_voll": "Storage: Full stock",
+          "lager_min_2": "Storage of the second boiler: “Min” switch",
+          "lager_min_sinn_2": "Storage of the second boiler: “Min” is reached when the switch is",
+          "lager_min_bestand_2": "Storage of the second boiler: Stock at “Min”",
+          "lager_max_2": "Storage of the second boiler: “Max” switch",
+          "lager_max_sinn_2": "Storage of the second boiler: “Max” is reached when the switch is",
+          "lager_messwert_2": "Storage of the second boiler: Measuring sensor",
+          "lager_voll_2": "Storage of the second boiler: Full stock"
         },
         "data_description": {
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name.",
@@ -393,7 +441,21 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. On the InfoWIN Touch, “Automatic” means: gentle mode, {laufzeit} days.\n\n| | Measured values | Operating values | Settings | Days until notice |\n|:--|--:|--:|--:|--:|\n| Gentle mode, 7 days | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Gentle mode, 14 days | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Gentle mode, 30 days | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Gentle mode, 60 days | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Gentle mode, 120 days | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Custom | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nThe times are estimates. In gentle mode HeatNexus reads settings less often, and right away after they are set from Home Assistant. In standard mode the polling interval applies.\n\n**Software 2.x:** The device does not reliably restart on its own. After the notice, briefly cut power to the heating system. On the \"Maintenance\" tab, card \"Polling\", you can deselect functions to save requests.",
           "abruf_messwerte": "Only applies to the “Custom” profile, for temperatures, pumps and thermostat. The duration of ignition and burnout only appears at 1 min.",
           "abruf_betriebswerte": "Only applies to the “Custom” profile, for calculated setpoints and the operating mode. HeatNexus reads them at most as often as the measured values.",
-          "abruf_einstellwerte": "Only applies to the “Custom” profile, for settings and counter readings. HeatNexus reads them at most as often as the operating values."
+          "abruf_einstellwerte": "Only applies to the “Custom” profile, for settings and counter readings. HeatNexus reads them at most as often as the operating values.",
+          "lager_min": "Switches when the fuel is used up to this height. HeatNexus then sets the stock and corrects the calculated consumption. The switch counts once it has stayed that way for ten minutes.",
+          "lager_min_bestand": "The amount left in storage when “Min” switches.",
+          "lager_max": "Optional. Switches when the storage is full and sets the stock to the full amount.",
+          "lager_messwert": "The measured value replaces the calculated stock. Units: pellets %, kg or t; wood chips %, Srm or m³; logs %, kg or Rm.",
+          "lager_voll": "The stock bar measures against it. Required for “Max” and for a sensor in percent. Without a sensor the value is not saved.",
+          "lager_min_sinn": "Some switches turn off when the level is reached, for example a normally closed contact.",
+          "lager_max_sinn": "Some switches turn off when the level is reached, for example a normally closed contact.",
+          "lager_min_2": "As for the first boiler.",
+          "lager_min_sinn_2": "As for the first boiler.",
+          "lager_min_bestand_2": "As for the first boiler.",
+          "lager_max_2": "As for the first boiler.",
+          "lager_max_sinn_2": "As for the first boiler.",
+          "lager_messwert_2": "As for the first boiler.",
+          "lager_voll_2": "As for the first boiler."
         }
       },
       "zusatzwerte": {
@@ -484,7 +546,12 @@
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
-      "ungueltiger_port": "The port must be between 1 and 65535."
+      "ungueltiger_port": "The port must be between 1 and 65535.",
+      "lagersensor_doppelt": "This entity is already assigned to a fuel storage.",
+      "lagersensor_bestand": "The stock at “Min” is missing or not lower than the full stock.",
+      "lagersensor_voll": "“Max” and a sensor in percent need the full stock.",
+      "lagersensor_einheit": "The unit of this sensor does not match the fuel.",
+      "lagersensor_eigener": "HeatNexus calculates this value itself. Select the sensor that measures in the storage."
     },
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
@@ -639,6 +706,18 @@
       "options": {
         "marktpreis": "Market price",
         "endpreis": "Final price"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "per tonne",
+        "kg": "per kg"
+      }
+    },
+    "lagerschalter": {
+      "options": {
+        "an": "on",
+        "aus": "off"
       }
     }
   },
@@ -1711,7 +1790,7 @@
         },
         "rest": {
           "name": "Remaining before",
-          "description": "The remainder in the store before the delivery, only for a delivery made today. Without a value, the calculated stock applies."
+          "description": "The remainder in storage before the delivery, only for a delivery made today. Without a value, the calculated stock applies."
         },
         "preis": {
           "name": "Price",
@@ -1759,7 +1838,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Delete delivery",
-      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards.",
+      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards. An entry made by “Min” can be deleted too.",
       "fields": {
         "lieferung": {
           "name": "Delivery",
