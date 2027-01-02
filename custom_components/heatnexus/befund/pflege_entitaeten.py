@@ -97,8 +97,6 @@ class PflegeTermin(_Pflege, SensorEntity):
         a = b.get("angaben") or {}
         selbst = self._ziel.pflege.weise == pflege.SELBST
         felder = ("rest_kg", "kg_je_tag") if selbst else ("rest_h", "abnahme_je_tag")
-        if self._ziel.pflege.turnus_monate:
-            felder += ("grenze",)
         return {
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),

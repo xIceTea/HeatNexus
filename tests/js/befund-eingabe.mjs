@@ -439,12 +439,14 @@ for (const [eingabe, erwartet] of [[null, 4.764], ["4.735", 4.735]]) {
   if (texte.join("|") !== "heute|gesperrt|Rest 12\u202fkg") throw new Error(texte.join("|"));
   const text = fenster(element, abschnitt, austragung(null, { gesperrt: true })).textContent;
   if (!text.includes("Im Notbetrieb") || !text.includes("12\u202fkg") || text.includes("12\u202fh")) throw new Error(text);
-  const wartung = { art: "pflege_wartung", status: "unauffaellig", stufe: "belastbar", wert: 90, angaben: { rest_h: 900, datum: "2027-01-01", grenze: "kalender", zuletzt: "2026-01-01" } };
-  if (!fenster(element, abschnitt, wartung).textContent.includes("zwölf Monate nach der letzten Wartung")) throw new Error("Grenze fehlt");
+  const wartung = { art: "pflege_wartung", status: "unauffaellig", stufe: "belastbar", wert: 90, angaben: { rest_h: 900, datum: "2027-01-01", zuletzt: "2026-01-01" } };
+  const ohneTermin = (angaben) => fenster(element, abschnitt, { ...wartung, wert: null, angaben: { rest_h: 0, zuletzt: "2026-01-01", ...angaben } }).textContent;
+  if (!ohneTermin({ abgestellt: true }).includes("Wartungsmeldung ausgeschaltet")) throw new Error("abgestellt ohne Grund");
+  if (!ohneTermin({ quittiert: true }).includes("noch nicht zurückgesetzt")) throw new Error("quittiert ohne Grund");
   const stellen = [austragung(1, { datum: "2026-10-05" }), wartung].map((b) => ({ abschnitt, b, anlageId: "a", gruppe: "a|pflege" }));
   const vorgabe = element._imBlickVorgabe(stellen);
   if (vorgabe.length !== 1 || !vorgabe[0].includes("pflege_wartung")) throw new Error(JSON.stringify(vorgabe));
-  faelle.push("Ascheaustragung in kg ohne Frist, Wartung nach Kalender");
+  faelle.push("Ascheaustragung in kg ohne Frist, Wartung ohne Termin mit Grund");
 }
 
 {
@@ -768,6 +770,8 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
     "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.",
   ];
   if (saetze.join("|") !== erwartet.join("|")) throw new Error(saetze.join("|"));
+  const beide = element._befundVorschau({ art: "pflege_hauptreinigung", angaben: { vorjahr: false, datum: "2026-12-20", zugleich: true } }).textContent;
+  if (beide !== `Der Kessel meldet die Hauptreinigung zusammen mit „Asche entleeren“. ${erwartet[0]}`) throw new Error(beide);
   faelle.push("Vorschau: leiser Satz unter der Tabelle");
 }
 

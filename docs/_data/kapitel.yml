@@ -1,0 +1,58 @@
+# Kapitel der Anleitung in der Reihenfolge von Seitenbaum, Übersicht und Weiter-Verweisen.
+# `kennung` ist die Sprungmarke des Kapitels aus der früheren Gesamtseite.
+- gruppe: Einstieg
+  kapitel:
+    - seite: EINRICHTUNG
+      kennung: einrichtung
+      titel: Installation und Einrichtung
+      text: Installation, Passwort, Einstellungen, InfoWIN Touch
+    - seite: ANLAGEN
+      kennung: anlagen
+      titel: Unterstützte Anlagen
+      text: Baureihen, Bediengeräte und Module
+    - seite: FEHLERSUCHE
+      kennung: fehlersuche
+      titel: Fehlersuche
+      text: Hilfe nach Symptom
+- gruppe: Bedienung
+  kapitel:
+    - seite: OBERFLAECHE
+      kennung: oberflaeche
+      titel: Oberfläche
+      text: Die Reiter der HeatNexus-Seite
+    - seite: AUTOMATIK
+      kennung: automatik
+      titel: Automatik
+      text: Absenkung bei Sonne, Heizpause, Heizkurve
+    - seite: KARTE
+      kennung: karte
+      titel: Schaubild als Karte
+      text: Das Schaubild im eigenen Dashboard
+    - seite: VORLAGEN
+      kennung: vorlagen
+      titel: Vorlagen und Aktionen
+      text: Blueprints und Aktionen für Automationen
+- gruppe: Nachschlagen
+  kapitel:
+    - seite: REGELUNG
+      kennung: regelung
+      titel: Regelung
+      text: Was eine Einstellung an der Anlage bewirkt
+    - seite: DATAPOINTS
+      kennung: datenpunkte
+      titel: Datenpunkte
+      text: Werte je Anlagenteil
+    - seite: ENUMS
+      kennung: aufzaehlungen
+      titel: Auswahlwerte
+      text: Zahlen hinter den Zustandstexten
+- gruppe: Für Entwickler
+  kapitel:
+    - seite: API
+      kennung: geraeteschnittstelle
+      titel: Geräteschnittstelle
+      text: Die HTTP-Schnittstelle der Steuerung
+    - seite: ARCHITECTURE
+      kennung: aufbau
+      titel: Architektur
+      text: Aufbau der Integration
