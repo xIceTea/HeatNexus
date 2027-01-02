@@ -103,7 +103,7 @@ def haken_lesen(hass: HomeAssistant, entry_id: str, host: str, eingabe: dict[str
     wahl = ebene_auf_zeit.vormerkungen(hass, client) | eingabe
     lage = aufnehmen.Lage(hass, entry_id, client)
     danach = lage.liste_danach(wahl)
-    if len(danach) > aufnehmen.LISTE_MAX:
+    if lage.ausgewaehlt(danach, wahl) > aufnehmen.LISTE_MAX:
         raise EingabeAbgelehnt("zu_viele_werte", EINZELWERTE)
     return Haken(client, wahl, danach, lage.neuladen(wahl))
 

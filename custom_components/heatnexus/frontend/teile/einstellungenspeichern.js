@@ -315,6 +315,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
 
     _esVerwerfen() {
       this._esPruefungVerfaellt();
+      this._ewPruefungenVerwerfen();
       Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null, hinweisTage: null });
       this._esNeuZeichnen();
     }

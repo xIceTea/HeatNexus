@@ -152,6 +152,19 @@ async def test_falsche_haken_speichern_nichts(hass, aufbau, speichern, werte, fe
     assert dict(anlage.eintrag.options) == voll
 
 
+async def test_abgewaehltes_macht_an_der_grenze_platz(hass, aufbau, speichern):
+    """Die Liste behält eine abgeschaltete Entität; zur Auswahl zählt sie nicht mehr."""
+    anlage = await aufbau(gemerkt=(HYSTERESE,))
+    _entitaet(anlage, HYSTERESE)
+    kennung = anlage.client._kennung
+    fremde = [f"SN1-0-1-2-{i}" for i in range(499)]
+    voll = {HOST: {"aufgenommen": [*fremde, kennung(HYSTERESE)]}}
+    hass.config_entries.async_update_entry(anlage.eintrag, options=voll)
+    antwort = await speichern(anlage.eintrag, {HYSTERESE: False, AUSWAHL: True})
+    assert antwort["success"], antwort
+    assert kennung(AUSWAHL) in anlage.eintrag.options[HOST]["aufgenommen"]
+
+
 async def test_ohne_fertige_steuerung_wird_abgelehnt(hass, aufbau, speichern):
     from homeassistant.config_entries import ConfigEntryState
 
@@ -420,7 +433,7 @@ async def test_ein_haken_mit_groesserem_umfang_schaltet_von_hand_abgeschaltetes_
 async def test_der_haken_hebt_die_abwahl_im_sparbestand_auf(
     hass, eingerichtet, speichern, monkeypatch, felder
 ):
-    """E14a: Der Haken ist die jüngste Wahl, mit und ohne Neuladen durch dasselbe Speichern."""
+    """Der Haken ist die jüngste Wahl, mit und ohne Neuladen durch dasselbe Speichern."""
     from custom_components.heatnexus import sparbestand
 
     eintrag, _spiele = eingerichtet
@@ -439,7 +452,7 @@ async def test_der_haken_hebt_die_abwahl_im_sparbestand_auf(
 
 
 async def test_eine_geloeschte_entitaet_kommt_wieder_eingeschaltet(hass, eingerichtet, speichern):
-    """E21: Home Assistant stellt die Abschaltung eines gelöschten Eintrags mit her; der Haken geht vor."""
+    """Home Assistant stellt die Abschaltung eines gelöschten Eintrags mit her; der Haken geht vor."""
     from homeassistant.helpers import entity_registry as er
 
     eintrag, _spiele = eingerichtet
