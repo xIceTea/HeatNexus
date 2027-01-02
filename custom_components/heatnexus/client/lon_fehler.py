@@ -24,9 +24,9 @@ _ABSAGEN = {
 # Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
 ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon_sender_stoerung"}
 
-# Hier klärt eine schnelle Nachfrage etwas. Ein einzelnes stummes Gerät ruht dagegen erst einmal,
-# und nach einem Neustart hört die Bridge eine Minute lang nur mit.
-SCHNELL_NACHFRAGEN = {LON_KEINE_ANTWORT, "lon_bus_still"}
+# Nach so vielen Sekunden klärt eine Nachfrage etwas; ein einzelnes stummes Gerät ruht dagegen erst.
+# Nach einem Neustart hört die Bridge eine Minute mit: Erst die dritte Frage liegt danach.
+NACHFRAGE_S = {LON_KEINE_ANTWORT: 15, "lon_bus_still": 15, LON_SENDER_WARTET: 35}
 
 
 class KeineAntwort(TimeoutError):

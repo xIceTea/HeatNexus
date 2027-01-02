@@ -22,7 +22,7 @@ from .client.lon_fehler import (
     ENDGUELTIG,
     LON_KEINE_ANTWORT,
     LON_SENDER_WARTET,
-    SCHNELL_NACHFRAGEN,
+    NACHFRAGE_S,
     ausfallgrund,
 )
 from .client.transport import host_trennen, netzadresse
@@ -37,7 +37,6 @@ from .const import (
     MODULUHR_FRIST,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
-    NACHFRAGE_S,
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
@@ -198,11 +197,12 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         gleichbleibende Takt sie genau darin fest.
 
         Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Im gewählten Takt
-        sieht der Nutzer gleich, dass sein Handgriff geholfen hat. Schweigt die Bridge oder der Bus,
-        folgt die Frage schneller, bis der Ausfall feststeht; sonst stünden alte Werte lange wie neue da.
+        sieht der Nutzer gleich, dass sein Handgriff geholfen hat. Schweigt die Bridge oder der Bus
+        oder hört sie erst mit, folgt die Frage schneller, bis der Ausfall feststeht; sonst stünden
+        alte Werte lange wie neue da.
         """
-        if self.ausfallgrund in SCHNELL_NACHFRAGEN and not self._ausfall:
-            return min(self._takt, NACHFRAGE_S)
+        if self.ausfallgrund in NACHFRAGE_S and not self._ausfall:
+            return min(self._takt, NACHFRAGE_S[self.ausfallgrund])
         if not self._fehlschlaege or self.ausfallgrund:
             return self._takt
         return max(self._takt, min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX))

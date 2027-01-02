@@ -79,6 +79,7 @@ from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import ausstehend, laufzeitdaten, stand_vergessen
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
+    ABSCHNITT_PORT,
     adresse_lesen,
     anlagenkennung,
     energy_pilot_praefix,
@@ -397,6 +398,12 @@ def _ohne_passwort(eingabe: Mapping[str, Any] | None) -> dict[str, Any]:
     return {k: v for k, v in (eingabe or {}).items() if k != CONF_PASSWORD}
 
 
+def _port_im_feld(eingabe: Mapping[str, Any] | None, port: int) -> int:
+    """Steht der Port in der Adresse, bleibt das Feld auf 80; aufgeklappt stünde dort ein falscher."""
+    im_feld = {**(eingabe or {}), **(eingabe or {}).get(ABSCHNITT_PORT, {})}.get(CONF_PORT)
+    return STANDARD_PORT if im_feld in (None, STANDARD_PORT) else port
+
+
 def _adresse_zur_meldung(eingabe: Mapping[str, Any], host: str, port: int) -> str:
     """Adresse für die Fehlermeldung; eine ungültige steht so, wie sie eingegeben wurde."""
     return anzeigeadresse(host, port) if host else str(eingabe.get(CONF_HOST, "")).strip()
@@ -637,9 +644,9 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 return umzug
             errors["base"] = fehler
 
-        schema = _zugang_schema("" if self._systeme else self._gefunden, port).extend(
-            _namensfeld(user_input, errors.get("base", ""))
-        )
+        schema = _zugang_schema(
+            "" if self._systeme else self._gefunden, _port_im_feld(user_input, port)
+        ).extend(_namensfeld(user_input, errors.get("base", "")))
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, _ohne_passwort(user_input)),
@@ -1222,7 +1229,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({vol.Optional(CONF_LABEL): str})
-                .extend(_zugang_schema(port=port).schema)
+                .extend(_zugang_schema(port=_port_im_feld(user_input, port)).schema)
                 .extend(_namensfeld(user_input, errors.get("base", ""))),
                 _ohne_passwort(user_input),
             ),

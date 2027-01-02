@@ -226,12 +226,17 @@ def kessel_geraet(coordinator: Any, prefix: str) -> str | None:
     return next((d["device_id"] for d in geraete if d.get("oid") == oid), None)
 
 
+def ohne_automatik(coordinator: Any) -> frozenset[str]:
+    """Die Auswertungen, die es an dieser Anlage mangels Automatik nicht geben kann."""
+    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
+    return NUR_MIT_AUTOMATIK if nur_lesend else frozenset()
+
+
 def geraete_der_anlage(
     coordinator: Any, archiv: Any = None
 ) -> list[tuple[str, str, tuple[str, ...]]]:
     """Je Heizkreis und Kessel: Kennung im Befund, Gerät, Arten der Sensoren."""
-    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
-    entfaellt = NUR_MIT_AUTOMATIK if nur_lesend else ()
+    entfaellt = ohne_automatik(coordinator)
     arten_kreis = tuple(a for a in ARTEN_KREIS if a not in entfaellt)
     arten_kessel = tuple(a for a in ARTEN_KESSEL if a not in entfaellt)
     liste = [
@@ -1063,6 +1068,9 @@ class Sammler:
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:
         ergebnis = auswertung.anlage(self.archiv, kontext or self.kontext())
+        entfaellt = ohne_automatik(self.coordinator)
+        for abschnitt in ergebnis["abschnitte"] if entfaellt else ():
+            abschnitt["befunde"] = [b for b in abschnitt["befunde"] if b["art"] not in entfaellt]
         return ergebnis | {"anlage": self.anlage_id, "stand": dt_util.now().isoformat()}
 
     def aktualisieren(self) -> None:

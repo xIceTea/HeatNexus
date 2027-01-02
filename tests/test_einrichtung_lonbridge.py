@@ -831,7 +831,14 @@ async def test_ohne_schreibweg_keine_auswertung_zur_automatik(hass, eintrag):
 
     coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
     arten = {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+
     nur_automatik = {"starts", "raeume", "naechte", "waermespeicher"}
+    sammler = befund_holen(hass).sammler
+    karten = {
+        b["art"] for s in sammler.values() for a in s.stand()["abschnitte"] for b in a["befunde"]
+    }
+    assert "heizgrenze" in karten and not nur_automatik & karten
     assert {"laufzeit", "energie", "heizgrenze"} <= arten and not nur_automatik & arten
     coordinator.client.nur_lesend = False
     assert nur_automatik <= {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
@@ -859,9 +866,9 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
     takt = coordinator.update_interval
     for versuch in range(versuche):
         assert coordinator.last_update_success, versuch
-        # Schweigt der ganze Bus, fragt HeatNexus schneller nach, bis der Ausfall feststeht.
-        schnell = versuch and grund == "SILENT"
-        assert coordinator.update_interval == (timedelta(seconds=15) if schnell else takt)
+        # Schweigt der Bus oder hört die Bridge erst mit, folgt die Frage schneller.
+        pause = {"SILENT": 15, "WAIT": 35}.get(grund) if versuch else None
+        assert coordinator.update_interval == (timedelta(seconds=pause) if pause else takt)
         await coordinator.async_refresh()
     assert coordinator.update_interval == takt
     assert not coordinator.last_update_success
