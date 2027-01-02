@@ -21,7 +21,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.typing import UNDEFINED
 from homeassistant.util import dt as dt_util
 
 from .befund.laufzeit import befund_holen
@@ -338,7 +337,7 @@ def _modulstand_nachziehen(hass: HomeAssistant, entry: ConfigEntry, coordinator)
                 registry.async_update_device(
                     geraet.id,
                     sw_version=stand["sw_version"],
-                    hw_version=stand.get("hw_version", UNDEFINED),
+                    hw_version=stand.get("hw_version", geraet.hw_version),
                 )
                 offen.discard(kennung)
 

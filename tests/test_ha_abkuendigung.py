@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import importlib
 import inspect
+from pathlib import Path
 import pkgutil
+import re
 
 import pytest
 
@@ -74,3 +76,15 @@ def test_keine_entitaet_bietet_abgekuendigte_namen_an():
             for n in abgekuendigt & set(vars(k))
         ]
     assert not funde, sorted(set(funde))
+
+
+def test_kein_modul_importiert_den_alten_namen_der_leeren_marke():
+    """`UNDEFINED` meldet Home Assistant schon beim Import, bevor ein Test zuhört."""
+    import custom_components.heatnexus as paket
+
+    funde = [
+        datei.name
+        for datei in Path(paket.__path__[0]).rglob("*.py")
+        if re.search(r"^\s*from .* import .*\bUNDEFINED\b", datei.read_text("utf-8"), re.MULTILINE)
+    ]
+    assert not funde
