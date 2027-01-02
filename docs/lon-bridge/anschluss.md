@@ -15,7 +15,7 @@ sprache: de
 - **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die Heizung auf Störung
   bringen. Schalte den Sender das erste Mal nicht an einem Frosttag ein. Läuft die Heizung damit normal, kann er am ESP32-Board eingeschaltet bleiben.
 - **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung, deshalb bleibt sein Sender nicht
-  unbeaufsichtigt eingeschaltet. Ohne [Umbau](bridge#m5stack-core2) bleibt er ganz aus.
+  unbeaufsichtigt eingeschaltet. Ohne [Umbau](bridge#m5stack-core2) schaltest du ihn gar nicht ein.
 - **Meldet die Heizung eine Störung,** ziehe das Netzteil der Bridge und dann ihr LON-Kabel. Schalte den Kessel nicht
   stromlos, solange er brennt.
 - **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Du baust und betreibst die Bridge auf

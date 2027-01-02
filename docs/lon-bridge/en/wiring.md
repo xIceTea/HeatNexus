@@ -15,7 +15,7 @@ sprache: en
 - **The bridge is connected to the bus of the controller.** A transmitter that hangs can block the bus and put the heating
   system into a fault. Do not turn the transmitter on for the first time on a frosty day. If the heating system runs normally with it, the transmitter can stay on with the ESP32 board.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit, so do not leave its transmitter on
-  unattended. Without the [conversion](bridge#m5stack-core2), it stays off altogether.
+  unattended. Without the [conversion](bridge#m5stack-core2), do not turn it on at all.
 - **If the heating system reports a fault,** unplug the power supply of the bridge and then its LON cable. Do not cut the
   power of the boiler while it is burning.
 - **Warranty:** modifications by unauthorised companies can void the warranty. You build and run the bridge at your own
