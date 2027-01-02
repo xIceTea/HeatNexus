@@ -211,12 +211,14 @@ def ist_kessel(daten: dict, oid: str) -> bool:
 
 
 class Bus:
-    """Die Geräte einer Prüfanlage: beantwortet Leseanfragen, alles andere bleibt ohne Antwort."""
+    """Die Geräte einer Prüfanlage: beantwortet Leseanfragen und quittiert Schreibbefehle an Module."""
 
     def __init__(self, daten: dict) -> None:
         """Die Datensätze der Anlage nach Knoten, Funktion und Ebene ordnen."""
         self.daten = daten
         self.anfragen: list[tuple[int, bytes]] = []
+        # Ein Gerät, das den Schreibbefehl quittiert, den Wert aber nicht übernimmt.
+        self.uebernimmt = True
         self.saetze: dict[str, dict] = {}
         self.ebenen: dict[tuple[int, int], dict[int, list[str]]] = {}
         for praefix, funktion in daten["funktionen"].items():
@@ -250,6 +252,8 @@ class Bus:
             roh = self.kessel[knoten].get(apdu[2])
             return b"\x0b\x04" + apdu[2:] if roh is None else b"\x0b\x01" + apdu[2:] + roh
         if apdu[0] == 0x0E and any(k[0] == knoten for k in self._module()):
+            if apdu[3] == 0x23:
+                return self._uebernehmen(knoten, apdu[5:])
             nutz = {0x20: self._zaehlen, 0x21: self._beschreiben, 0x22: self._lesen}[apdu[3]]
             daten = nutz(knoten, apdu[5:])
             return None if daten is None else bytes((*apdu[:4], len(daten))) + daten
@@ -319,12 +323,24 @@ class Bus:
         kopf = bytes(
             (
                 mn | (gn & 1) << 7,
-                gn >> 1 | bool(satz["writeProt"]) << 7,
+                gn >> 1
+                | satz.get("_sicherheit", False) << 5
+                | satz.get("_pruefen", False) << 6
+                | bool(satz["writeProt"]) << 7,
                 satz["typeId"] | (schritt & 3) << 6,
                 schritt >> 2 | einheit << 1,
             )
         )
         return kopf + self._inhalt(satz)
+
+    def _uebernehmen(self, knoten: int, daten: bytes) -> bytes | None:
+        """Wie ein Modul: Wert mit Vorzeichen in Zehntel übernehmen; die Quittung trägt keine Daten."""
+        satz = self.saetze.get(self._adresse(knoten, daten) or "")
+        if satz is None or satz["typeId"] != 13 or len(daten) != 6:
+            return None
+        if self.uebernimmt:
+            satz["value"] = f"{struct.unpack('<h', daten[4:])[0] / 10:.1f}"
+        return b""
 
     def _inhalt(self, satz: dict) -> bytes:
         typ, wert = satz["typeId"], satz.get("value")
@@ -487,7 +503,8 @@ class Nachbildung:
             self._schreiben(schreiber, f"E {nummer} {grund or 'TIMEOUT'}")
         else:
             # Ein mitgelesener Rahmen dazwischen darf die Zuordnung nicht stören.
-            self._schreiben(schreiber, "F 12 0100", f"A {nummer} {antwort.hex().upper()}")
+            zeile = f"A {nummer} {antwort.hex().upper()}" if antwort else f"A {nummer}"
+            self._schreiben(schreiber, "F 12 0100", zeile)
 
     @staticmethod
     def _schreiben(schreiber: asyncio.StreamWriter, *zeilen: str) -> None:

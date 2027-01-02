@@ -49,6 +49,7 @@ from .const import (
     CONF_LOESCHEN_NUTZER,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
+    CONF_LON_SCHREIBEN,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
@@ -400,6 +401,9 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
         # Über die LON-Bridge kommt jeder Wert vom Bus; eine Wahl dazu hätte keine Wirkung.
         bus = (CONF_LON, CONF_LON_GRUNDUMFANG)
         schema = vol.Schema({f: art for f, art in schema.schema.items() if f not in bus})
+        # Für Tester: genau ein Wert, der Korrekturwert der Heizkreise.
+        schalter = bool(je_anlage.get(CONF_LON_SCHREIBEN, False))
+        schema = schema.extend({vol.Optional(CONF_LON_SCHREIBEN, default=schalter): bool})
     schema = schema.extend(
         {
             # Fremde Werte gehören nicht in die selbstgebauten Karten. Je

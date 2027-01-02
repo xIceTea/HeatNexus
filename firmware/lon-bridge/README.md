@@ -1,6 +1,6 @@
 # LON-Bridge für HeatNexus
 
-Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizung (39 kbit/s) und gibt die Antworten im Heimnetz an HeatNexus weiter. Einstellungen der Heizung kann sie nicht ändern: Schreibende Anfragen lehnt sie ab.
+Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizung (39 kbit/s) und gibt die Antworten im Heimnetz an HeatNexus weiter. Schreiben kann sie nur „Behaglichkeit Korrekturwert“ eines Heizkreises, von −3,0 bis +3,0 K. Alle anderen schreibenden Anfragen lehnt sie ab.
 
 **Die Firmware ist noch an keiner Heizung erprobt.**
 
@@ -57,7 +57,7 @@ Beim Senden hört dieses Modul nicht mit. Die Bridge erkennt daher weder einen d
 
 ### Weitere Ziele
 
-Eine Gegenstelle für den Tisch, die sich wie ein Kessel verhält und nie an eine Heizung gehört:
+Eine Gegenstelle für den Tisch, die sich wie ein Kessel verhält und nie an eine Heizung gehört. Sie antwortet zusätzlich als Heizkreis auf Knoten 15, an dem sich „Behaglichkeit Korrekturwert“ schreiben und zurücklesen lässt:
 
 ```bash
 idf.py -B build-pruefkessel -D SDKCONFIG=build-pruefkessel/sdkconfig -D LON_ZIEL=pruefkessel build

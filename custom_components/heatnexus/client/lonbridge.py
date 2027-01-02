@@ -1,12 +1,13 @@
-"""Zugriff auf eine Anlage über die LON-Bridge, nur lesend.
+"""Zugriff auf eine Anlage über die LON-Bridge.
 
 `LonBridgeClient` beantwortet die Pfade der REST-Schnittstelle aus Anfragen am LON-Bus; alles
-darüber bleibt gleich. Leitung, Gerätesuche und Zwischenspeicher liegen in den Dateien `lon_*`.
+darüber bleibt gleich. Leitung, Gerätesuche, Zwischenspeicher und der eine Schreibweg liegen in `lon_*`.
 """
 
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from copy import deepcopy
@@ -24,6 +25,7 @@ from .kern import WindhagerHttpClient
 from .lon_fehler import LON_KEINE_GERAETE, Abgewiesen, GeraetRuht, KeineAntwort, ausfallgrund
 from .lon_geraete import LonGeraeteMixin
 from .lon_leitung import Bridge
+from .lon_schreiben import PROTOKOLL_MAX, LonSchreibenMixin
 from .lon_speicher import Antwortspeicher
 from .transport import wirksamer_port
 
@@ -59,9 +61,10 @@ class _Antwort:
         return json.dumps(self._daten).encode()
 
 
-class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
-    """Der Client einer Anlage hinter der LON-Bridge; er liest und schreibt nie."""
+class LonBridgeClient(LonSchreibenMixin, LonGeraeteMixin, WindhagerHttpClient):
+    """Der Client einer Anlage hinter der LON-Bridge; er liest und schreibt nur `3/58` (`lon_schreiben`)."""
 
+    # Panel, Dashboard und Automatik bieten nichts zum Verstellen an; die Ausnahme nennt `stellbar`.
     nur_lesend = True
 
     def __init__(
@@ -85,6 +88,8 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         # Anfragen, an denen die Bridge scheiterte und nicht ein einzelnes Gerät.
         self._bridge_absagen = 0
         self._reihe = asyncio.Lock()
+        self._schreibreihe = asyncio.Lock()
+        self.schreibprotokoll = deque(maxlen=PROTOKOLL_MAX)
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
 
@@ -98,10 +103,6 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         if self._seriennummer:
             return f"steuerung-{self._seriennummer}"
         return super().steuerung_kennung()
-
-    async def _schreiben_roh(self, oid, value, dazu: float | None = None):
-        """Ohne die Prüfungen davor ablehnen; sie läsen am Bus und nennten einen anderen Grund."""
-        raise mit_text(WindhagerWriteError, "lon_nur_lesen")
 
     # --- Die zwei Stellen des Transports ------------------------------------------------------
 
@@ -228,6 +229,10 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
                 for (praefix, ebene), plaetze in sorted(self._platz_fehlt.items())
             },
             "stumme_plaetze": len(self._platz_stumm),
+            "schreiben": {
+                "erlaubt": self.schreiben_erlaubt,
+                "protokoll": list(self.schreibprotokoll),
+            },
         }
 
     async def _statische_adressen(self) -> set[str]:

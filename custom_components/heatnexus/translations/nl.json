@@ -294,6 +294,7 @@
           "zeitwerte": "Systeemklok en systeemdatum aanmaken",
           "lon": "Waarden van de LON-bus lezen",
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
+          "lon_schreiben": "„Comfort Correctiewaarde” via de bridge schrijven",
           "modbus": "Waarden via Modbus TCP lezen",
           "modbus_laeuft": "Waarden via Modbus TCP lezen",
           "modbus_zugang": "Waarden via Modbus TCP lezen",
@@ -337,6 +338,7 @@
           "zeitwerte": "Tijd en datum van de regelaar als entiteiten. Zonder vinkje maakt HeatNexus ze uitgeschakeld aan. Voor andere tijd- en datumvelden verandert er niets.",
           "lon": "Bij deze regelaar betekent ‘Automatisch’: uit. Met ‘Aan’ leest HeatNexus ook waarden die alleen op de LON-bus staan, zoals ventilatortoerental, verwarming van de lambdasonde en pelletvoorraad. Bij PuroWIN en Infinity voegt dit weinig toe, omdat HeatNexus dezelfde waarden daar al zonder de bus leest.",
           "lon_grundumfang": "Sommige installaties melden pomp, menger en de belangrijkste ketelwaarden alleen via de LON-bus. HeatNexus leest ze dan daar, anders ontbreken ze in het schema. ‘Waarden van de LON-bus lezen’ hoeft daarvoor niet aan te staan.",
+          "lon_schreiben": "Voor tests schrijft HeatNexus alleen deze waarde van de verwarmingscircuits, van −3,0 tot +3,0 K, en leest die daarna terug. In het paneel heet die „Comfortcorrectie”. Alle andere waarden blijven geblokkeerd. Elke schrijfactie staat met de oude waarde in de diagnose van de integratie.",
           "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
@@ -402,6 +404,7 @@
           "zeitwerte": "Systeemklok en systeemdatum aanmaken",
           "lon": "Waarden van de LON-bus lezen",
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
+          "lon_schreiben": "„Comfort Correctiewaarde” via de bridge schrijven",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
           "marken_status": "Labels in de installatiestatus tonen",
@@ -445,6 +448,7 @@
           "zeitwerte": "Tijd en datum van de regelaar als entiteiten. Zonder vinkje maakt HeatNexus ze uitgeschakeld aan. Voor andere tijd- en datumvelden verandert er niets.",
           "lon": "Bij deze regelaar betekent ‘Automatisch’: aan. Met ‘Aan’ leest HeatNexus ook waarden die alleen op de LON-bus staan, zoals ventilatortoerental, verwarming van de lambdasonde en pelletvoorraad. Bij PuroWIN en Infinity voegt dit weinig toe, omdat HeatNexus dezelfde waarden daar al zonder de bus leest.",
           "lon_grundumfang": "Sommige installaties melden pomp, menger en de belangrijkste ketelwaarden alleen via de LON-bus. HeatNexus leest ze dan daar, anders ontbreken ze in het schema. ‘Waarden van de LON-bus lezen’ hoeft daarvoor niet aan te staan.",
+          "lon_schreiben": "Voor tests schrijft HeatNexus alleen deze waarde van de verwarmingscircuits, van −3,0 tot +3,0 K, en leest die daarna terug. In het paneel heet die „Comfortcorrectie”. Alle andere waarden blijven geblokkeerd. Elke schrijfactie staat met de oude waarde in de diagnose van de integratie.",
           "zusatzgruppen": "HeatNexus berekent deze waarden uit tellers en toestanden van de installatie: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, maakt HeatNexus uitgeschakeld aan. Bij „Individueel” kies je in de volgende stap afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
           "marken_status": "De waarden van deze labels staan in de installatiestatus in plaats van in een eigen kaart. Je kunt kiezen uit de labels die je hierboven hebt geselecteerd.",
@@ -1458,6 +1462,10 @@
     "lon_fassung_fremd": {
       "title": "{anlage}: firmware van de LON-bridge past niet bij HeatNexus",
       "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nWerk de firmware bij op de pagina van de LON-bridge en werk HeatNexus bij in Home Assistant.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_zurueckgelesen": {
+      "title": "{anlage}: correctiewaarde niet overgenomen",
+      "description": "Via de LON-bridge heeft HeatNexus „Comfort Correctiewaarde” op {soll} K gezet. Het verwarmingscircuit meldt daarna {ist} K; de oude waarde was {alt} K.\n\nHeatNexus schrijft de waarde niet opnieuw. Controleer die op het bedieningsapparaat en zet die zo nodig terug op {alt} K. Het logboek staat in de diagnose van de integratie.\n\nDeze melding verdwijnt zodra een schrijfactie op dit verwarmingscircuit lukt of Home Assistant opnieuw start."
     }
   },
   "config_subentries": {
@@ -1783,7 +1791,13 @@
       "message": "Er is vandaag geen zak van deze grootte geboekt die terug te nemen is."
     },
     "lon_nur_lesen": {
-      "message": "Via de LON-bridge leest HeatNexus alleen. Instellingen zijn te wijzigen op het bedieningsapparaat van de installatie."
+      "message": "Via de LON-bridge is deze waarde niet te wijzigen. Dat kan op het bedieningsapparaat van de installatie."
+    },
+    "lon_zurueckgelesen": {
+      "message": "Na het schrijven meldt het verwarmingscircuit een andere waarde dan {soll} K. HeatNexus schrijft die niet opnieuw. Controleer de waarde op het bedieningsapparaat; de oude waarde was {alt} K."
+    },
+    "lon_nicht_zurueckgelesen": {
+      "message": "Het verwarmingscircuit antwoordt niet na het schrijven. Of {soll} K geldt, blijkt bij de volgende opvraging; de oude waarde was {alt} K."
     },
     "lon_keine_antwort": {
       "message": "Geen antwoord van de LON-bridge {anlage}. Controleer of hij stroom heeft en met wifi is verbonden."

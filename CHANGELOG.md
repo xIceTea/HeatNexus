@@ -6,6 +6,13 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
+## [Unveröffentlicht]
+
+### Neu
+
+**LON-Bridge**
+- Zum Testen lässt sich „Behaglichkeit Korrekturwert“ der Heizkreise über die Bridge schreiben und zurücklesen.
+
 ## [1.18.0] - 2027-01-01
 
 ### Highlight: Einstellungen im Panel, Brennerläufe und Modbus TCP

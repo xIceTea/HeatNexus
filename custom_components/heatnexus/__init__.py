@@ -86,7 +86,7 @@ from .const import (
     SUBEINTRAG_QUELLE,
     VORABSTAND_FRIST,
 )
-from .coordinator import WindhagerDataUpdateCoordinator
+from .coordinator import WindhagerDataUpdateCoordinator, lon_zurueckgelesen
 from .dashboard import async_remove_dashboard, async_setup_dashboard
 from .dienste import (
     async_register_dashboard_export,
@@ -364,6 +364,8 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     client.abrufminuten = scope["abrufminuten"]
     client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
     client.modbus = bool(scope.get("modbus")) and not ueber_bus
+    if ueber_bus:
+        client.schreiben_erlaubt = bool(scope.get("lon_schreiben"))
     client.modbus_port = scope.get("modbus_port")
     return client
 
@@ -558,6 +560,11 @@ async def _anlage_vorbereiten(
     """
     scope = umfang_der_anlage(hass, entry, system[CONF_HOST])
     client = _client_bauen(system, scope)
+    if isinstance(client, LonBridgeClient):
+        label = system.get(CONF_LABEL) or system[CONF_HOST]
+        client.nach_zuruecklesen = partial(
+            lon_zurueckgelesen, hass, entry, system[CONF_HOST], label
+        )
     try:
         return await _anlage_verbinden(
             hass, entry, system, client, scope, mem_cache, version, ersatz

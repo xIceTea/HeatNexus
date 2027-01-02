@@ -13,10 +13,11 @@ await import(pathToFileURL(process.argv[2]).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
 
 const BLOECKE = [{ days: [0, 1, 2, 3, 4, 5, 6], points: [{ time: "06:00", value: 21 }, { time: "22:00", value: 16 }] }];
-const anlage = (nurLesend) => ({
+const anlage = (nurLesend, korrektur = false) => ({
   id: "a",
   name: "Haus",
   nur_lesend: nurLesend,
+  korrektur_stellbar: korrektur,
   anlagenzustand: "sensor.zustand",
   heizkreise: [{ entity: "climate.hk", titel: "Kreis" }],
   steuerung: {
@@ -44,24 +45,25 @@ const ZUSTAENDE = {
   "sensor.programm": { state: "x", attributes: { blocks: BLOECKE } },
 };
 
-const element = (nurLesend, grund) => {
+const element = (nurLesend, grund, korrektur) => {
   const panel = new klasse();
   const zustand = grund ? { state: "nicht_erreichbar", attributes: { grund } } : { state: "in_ordnung", attributes: {} };
   panel._hass = { language: "de", locale: { language: "de" }, states: { ...ZUSTAENDE, "sensor.zustand": zustand }, entities: {} };
-  panel._daten = { anlagen: [anlage(nurLesend)], uebersteuerung: {} };
+  panel._daten = { anlagen: [anlage(nurLesend, korrektur)], uebersteuerung: {} };
   panel._anordnung = { einstellungen: {} };
   panel._bindungen = [];
   return panel;
 };
 const alle = (knoten) => [knoten, ...(knoten.children || []).flatMap(alle)];
-const reiter = (name, nurLesend) => {
-  const panel = element(nurLesend);
+const reiter = (name, nurLesend, korrektur) => {
+  const panel = element(nurLesend, undefined, korrektur);
   panel._reiter = name;
   const karten = panel._reiterKarten(panel._daten.anlagen[0]).karten.filter((karte) => karte.knoten);
   panel._bindungen.forEach((binden) => binden());
   const knoten = karten.flatMap((karte) => alle(karte.knoten));
   const bedienung = knoten.filter((k) => ["BUTTON", "SELECT", "INPUT"].includes(String(k.tagName).toUpperCase()) && !String(k.className).includes("hilfe"));
-  return { ids: karten.map((karte) => karte.id), bedienung: bedienung.length, text: karten.map((karte) => karte.knoten.textContent).join(" | ") };
+  const eingaben = knoten.filter((k) => String(k.tagName).toUpperCase() === "INPUT").map((k) => k.getAttribute("aria-label"));
+  return { eingaben, ids: karten.map((karte) => karte.id), bedienung: bedienung.length, text: karten.map((karte) => karte.knoten.textContent).join(" | ") };
 };
 
 const ergebnis = { ausfall: {} };
@@ -89,6 +91,7 @@ const ergebnis = { ausfall: {} };
   ergebnis.laufend = raster.children.map((karte) => (String(karte.className).includes("nur-lesend") ? "zeile" : karte.dataset.kartenkennung));
 }
 for (const name of ["steuerung", "zeitprogramme", "automatik"]) ergebnis[name] = { lesend: reiter(name, true), bedienbar: reiter(name, false) };
+ergebnis.korrektur = reiter("steuerung", true, true);
 for (const grund of ["lon_sender_aus", "lon_abgelehnt", "lon_keine_antwort", "anmeldung"]) {
   const panel = element(true, grund);
   const ausfall = panel._ausfall(panel._daten.anlagen[0]);

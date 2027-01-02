@@ -28,7 +28,7 @@ from .lon_nachbildung import Bus, Nachbildung
 KERN = Path(__file__).parent.parent / "firmware" / "lon-bridge" / "components" / "kern"
 # Je veröffentlichter Firmware ein Ordner mit ihrem Kern und `lon_kern.c`: Bridges im Feld laufen damit weiter.
 VEROEFFENTLICHT = sorted((Path(__file__).parent / "daten" / "lon_firmware").glob("*.*.*"))
-KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, SUCHE_FERTIG = range(6)
+KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, VERBOTEN, SUCHE_FERTIG = range(7)
 AUS, HOERT, STILL, SCHNELL, BELEGT, STOERUNG, FREI = range(7)
 GESENDET, LEITUNG_BELEGT, SENDEFEHLER = range(3)
 SCHRITT_MS = 10
@@ -198,7 +198,7 @@ class Geraete:
         """Die Rahmen, die heil auf dem Bus ankommen; gleichzeitige Antworten stören sich."""
         assert crc(rahmen[:-2]) == rahmen[-2:]
         self.rahmen.append(rahmen)
-        form, kopf = rahmen[1], {0x11: 5, 0x19: 6, 0x1D: 11}[rahmen[1]]
+        form, kopf = rahmen[1], {0x11: 5, 0x19: 6, 0x1D: 11, 0x09: 6}[rahmen[1]]
         assert rahmen[2:4] == b"\x01\xff" and rahmen[kopf] == 0x54 and rahmen[kopf + 1] >> 4 == 0
         nummer, apdu = rahmen[kopf + 1] & 0xF, rahmen[kopf + 2 : -2]
         ziele = [
@@ -207,7 +207,7 @@ class Geraete:
             if k not in self.taub
             and (
                 form == 0x11
-                or (form == 0x19 and rahmen[5] == 0x80 | k)
+                or (form in (0x09, 0x19) and rahmen[5] == 0x80 | k)
                 or (form == 0x1D and rahmen[5:11] == self.neuron[k])
             )
         ]
@@ -215,7 +215,19 @@ class Geraete:
         for knoten in ziele:
             antwort = self._einmal(jetzt, knoten, form, nummer, apdu)
             if antwort is not None:
-                kopfteil = bytes((0, 0x19, 1, 0x80 | knoten, 1, 0xFF, 0x54, 0x20 | nummer))
+                # Einen bestätigten Dienst (0x09) beantwortet die Quittung, eine Anfrage die Antwort.
+                kopfteil = bytes(
+                    (
+                        0,
+                        form if form == 0x09 else 0x19,
+                        1,
+                        0x80 | knoten,
+                        1,
+                        0xFF,
+                        0x54,
+                        0x20 | nummer,
+                    )
+                )
                 fertig.append(kopfteil + antwort + crc(kopfteil + antwort))
         if len(fertig) > 1:
             # Von gleichzeitigen Antworten kommt immer nur die des nächsten Geräts durch, manchmal keine.

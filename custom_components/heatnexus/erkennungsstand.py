@@ -38,6 +38,7 @@ from .const import (
     CONF_LOESCHEN_NUTZER,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
+    CONF_LON_SCHREIBEN,
     CONF_MODBUS,
     CONF_MODBUS_PORT,
     CONF_MODULPUMPE,
@@ -181,6 +182,7 @@ def umfang_der_anlage(
         # `None` heißt automatisch: Der Client entscheidet nach der Erkennung.
         "lon": lon_wahl(je_anlage.get(CONF_LON)),
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
+        "lon_schreiben": bool(je_anlage.get(CONF_LON_SCHREIBEN, False)),
         "modbus": je_anlage.get(CONF_MODBUS) != MODBUS_AUS,
         "modbus_port": je_anlage.get(CONF_MODBUS_PORT),
         "update_interval": grundtakt_s(minuten)

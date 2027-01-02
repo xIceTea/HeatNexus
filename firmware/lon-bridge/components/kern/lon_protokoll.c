@@ -146,7 +146,7 @@ static const char *sperrgrund(lon_protokoll *p, uint32_t jetzt)
 static void annehmen(lon_protokoll *p, int leitung, uint32_t jetzt, const char *nummer, lon_ergebnis e)
 {
     if (e != LON_KEINS) {
-        absagen(p, leitung, nummer, e == LON_BESETZT ? "BUSY" : sperrgrund(p, jetzt));
+        absagen(p, leitung, nummer, e == LON_BESETZT ? "BUSY" : e == LON_VERBOTEN ? "DENIED" : sperrgrund(p, jetzt));
         return;
     }
     p->fragt = leitung;
@@ -166,11 +166,8 @@ static void fragen(lon_protokoll *p, int leitung, uint32_t jetzt, char *text)
     size_t n = hex ? enthexen(hex, apdu, sizeof apdu) : 0;
     bool zahl = knoten && strlen(knoten) <= 3 && strspn(knoten, "0123456789") == strlen(knoten);
     int k = zahl ? atoi(knoten) : 0;
-    if (k <= 0 || k >= LON_KNOTEN || !lon_nur_lesend(apdu, n)) {
-        absagen(p, leitung, nummer, "DENIED");
-        return;
-    }
-    annehmen(p, leitung, jetzt, nummer, bus_fragen(&p->bus, jetzt, (uint8_t)k, apdu, n));
+    uint8_t ziel = k < LON_KNOTEN ? (uint8_t)k : 0;
+    annehmen(p, leitung, jetzt, nummer, bus_fragen(&p->bus, jetzt, ziel, apdu, n));
 }
 
 static void zaehler_nennen(lon_protokoll *p, int leitung, uint32_t jetzt)
@@ -268,7 +265,12 @@ void protokoll_ergebnis(lon_protokoll *p, uint32_t jetzt, lon_ergebnis e)
     } else if (e == LON_ANTWORT) {
         char hex[2 * LON_ANTWORT_MAX + 1], zeile[2 * LON_ANTWORT_MAX + 20];
         hexen(hex, p->bus.antwort, p->bus.antwort_n);
-        snprintf(zeile, sizeof zeile, "A %s %s\r\n", p->nummer, hex);
+        if (p->bus.antwort_n) {
+            snprintf(zeile, sizeof zeile, "A %s %s\r\n", p->nummer, hex);
+        } else {
+            /* Eine Quittung trägt keine Daten. */
+            snprintf(zeile, sizeof zeile, "A %s\r\n", p->nummer);
+        }
         sagen(p, leitung, zeile);
     } else {
         const char *grund = e == LON_ZEIT_UM ? "TIMEOUT" : e == LON_BESETZT ? "BUSY" : sperrgrund(p, jetzt);

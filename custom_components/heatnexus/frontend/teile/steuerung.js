@@ -309,7 +309,7 @@ export const SteuerungMixin = (Basis) =>
       );
     }
     if (kreis.dauerhaft) {
-      const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe);
+      const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe, this._korrekturStellbar);
       zeile.dataset.stelle = "dauerhaft";
       // Nicht jeder Browser kennt die deutsche Silbentrennung; das weiche Trennzeichen setzt den Strich überall.
       const titel = zeile.querySelector(".titel");
@@ -502,10 +502,10 @@ export const SteuerungMixin = (Basis) =>
    * Gedacht für die wenigen Werte, die zur Bedienung gehören, aber keine
    * eigene Karte rechtfertigen - die Einschalthysterese der Warmwasserladung
    * etwa. Grenzen und Schrittweite meldet die Anlage selbst; erfunden wird
-   * hier nichts.
+   * hier nichts. `stellbar` gilt auch hinter einer LON-Bridge.
    */
-  _zahlFeld(titel, entity, hilfe) {
-    if (this._nurLesend) return this._statuszeile(entity, this._t(titel));
+  _zahlFeld(titel, entity, hilfe, stellbar = false) {
+    if (this._nurLesend && !stellbar) return this._statuszeile(entity, this._t(titel));
     const zeile = document.createElement("div");
     zeile.className = "status-zeile";
     const links = document.createElement("div");

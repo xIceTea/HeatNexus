@@ -48,6 +48,8 @@ LESEN_MAX_S = 300
 GROSSE_SEITE = 50
 # Anzahl eines Menüs, das keine gültige nennt: Gelesen wird bis zur kurzen Seite.
 OHNE_ANZAHL = MENU_SEITEN_MAX * MENU_PAGE_SIZE
+# Fehler nach einem Schreiben, das schon hinausging: Der Wert kann stehen, bestätigt ist er nicht.
+GESCHRIEBEN = frozenset({"lon_zurueckgelesen", "lon_nicht_zurueckgelesen"})
 
 
 class SitzungFehler(Exception):
@@ -474,7 +476,7 @@ class Sitzung:
             return "werksebene"
         if ebene == LEVEL_INFO:
             return "infoebene"
-        if getattr(self.client, "nur_lesend", False):
+        if getattr(self.client, "nur_lesend", False) and not self.client.stellbar(oid):
             return "bridge"
         if m is not None and m.get("writeProt") is not False:
             return "schreibschutz"
@@ -514,10 +516,13 @@ class Sitzung:
             try:
                 await self.client._schreiben_roh(oid, neu)
             except WindhagerWriteError as fehler:
-                return self._abgelehnt(eintrag, fehler)
+                if fehler.translation_key not in GESCHRIEBEN:
+                    return self._abgelehnt(eintrag, fehler)
+                bestaetigt = False
             except CannotConnect as fehler:
                 raise SitzungFehler("nicht_erreichbar") from fehler
-            bestaetigt = await self._zuruecklesen(eintrag, neu)
+            else:
+                bestaetigt = await self._zuruecklesen(eintrag, neu)
             # Bis zum nächsten Lesen zeigt die Ansicht den Wert als nicht bestätigt.
             eintrag["unbestaetigt"] = not bestaetigt
             return {"geschrieben": True, "bestaetigt": bestaetigt, "alt": alt, "wert": eintrag}

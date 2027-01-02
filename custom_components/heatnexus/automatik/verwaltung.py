@@ -580,7 +580,7 @@ class Verwaltung:
             raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
         if self._nur_lesend(entry, device_id):
             raise ValueError(
-                "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge liest HeatNexus nur."
+                "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge ist das nicht möglich."
             )
         if device_id in self._im_sparbestand(entry):
             raise ValueError(

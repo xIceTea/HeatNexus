@@ -98,8 +98,11 @@ class Bridge:
         return self._stumm.get(knoten, (0, 0.0))[0]
 
     async def frage(self, knoten: int, apdu: bytes) -> tuple[bytes, float]:
-        """Eine Leseanfrage stellen; zurück kommen die Antwort und ihre Dauer ab dem Senden."""
-        if not lon_apdu.nur_lesend(apdu):
+        """Eine Anfrage stellen; zurück kommen die Antwort und ihre Dauer ab dem Senden.
+
+        Geschrieben wird nur `lon_apdu.schreibt`; die Quittung darauf ist leer.
+        """
+        if not (lon_apdu.nur_lesend(apdu) or lon_apdu.schreibt(apdu)):
             raise mit_text(WindhagerWriteError, "lon_nur_lesen")
         async with self._sperre:
             # Erst hier: Gleichzeitig gestellte Anfragen warten schon, wenn das Gerät verstummt.

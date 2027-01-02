@@ -24,6 +24,7 @@ _LOGGER = logging.getLogger(__name__)
 # Hinweise zu einer Adresse des Eintrags.
 ADRESSHINWEISE = (
     "energy_pilot_gescheitert",
+    "lon_zurueckgelesen",
     "moduluhren",
     "modul_stumm",
     "nicht_erreichbar",
