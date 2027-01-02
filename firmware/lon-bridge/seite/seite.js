@@ -62,6 +62,8 @@ const gesperrt=s=>s.sender==="belegt"||s.sender==="stoerung";
 /* Eine Stunde ohne weiteren Einbruch heißt: Es war ein einzelner. */
 const schwachesNetzteil=s=>s.neustart==="unterspannung"&&s.laeuft<3600;
 const heimname=s=>s.name+".local";
+const adressen=s=>[heimname(s),s.adresse];
+const zuhause=s=>adressen(s).includes(location.host);
 const TON={frei:"gut",hoert:"akzent",aus:"leise",still:"warnung",bitrate:"warnung",belegt:"fehler",stoerung:"fehler"};
 const ZEICHEN={gut:"✓",akzent:"…",leise:"–",warnung:"!",fehler:"!"};
 
@@ -97,13 +99,13 @@ function wlan(s){
   p.style.color=fehler?"var(--fehler)":"";
   p.hidden=fertig&&!gewollt&&!s.wlan.verbunden; /* steht dann schon oben */
   $("verbinden").disabled=art==="laeuft";
-  const neu=art==="gelungen"?text+s.adresse:"",orte=[heimname(s),s.adresse];
+  const neu=art==="gelungen"?text+s.adresse:"",orte=adressen(s);
   if(neu!==gezeigt){
     gezeigt=neu;a.textContent=text;$("schluessel").value="";
     for(const ort of orte)a.append(verweis("http://"+ort,"http://"+ort));
   }
   /* Wer die Seite schon im Heimnetz offen hat, braucht die neue Adresse nicht. */
-  a.hidden=!neu||fertig&&!gewollt||orte.includes(location.host);
+  a.hidden=!neu||fertig&&!gewollt||zuhause(s);
 }
 function verweis(ziel,text){const a=document.createElement("a");a.href=ziel;a.textContent=text;return a}
 async function netzesuchen(){
@@ -214,7 +216,7 @@ function zeigen(s){
     if(vorUpdate===s.platz){bleibt=mit(t.firmware_alt,{v:s.fassung});vorUpdate=""}
     melden("");neustartBis=0;gesucht=false;
   }
-  if(!s.probe)for(const e of document.querySelectorAll(".fehler"))if(e.textContent===t.firmware_409)e.textContent="";
+  if(!s.probe)for(const e of document.querySelectorAll(".fehler,#meldung"))if(e.textContent===t.firmware_409)e.textContent="";
   /* Erst nach der Probe steht fest, dass die neue Firmware bleibt. */
   if(vorUpdate&&vorUpdate!==s.platz&&!s.probe){vorUpdate="";melden(mit(t.firmware_neu,{v:s.fassung}),8)}
   if(Date.now()>neustartBis)neustartBis=0;
@@ -256,9 +258,11 @@ async function laufend(){
   setTimeout(laufend,3000);
 }
 
-/* Nach einem Wechsel des WLANs ist die Bridge woanders, nicht ausgefallen. */
+/* Nach einem Wechsel des WLANs ist die Bridge woanders, nicht ausgefallen. Schon während der Probe steht
+ * der neue Name im Stand, und wer sie über ihr eigenes WLAN geöffnet hat, muss danach auch wechseln. */
 function wegmelden(){
-  const umgezogen=gewollt&&letzter&&gewollt!==letzter.wlan.name&&letzter.wlan.probe!=="gescheitert";
+  const umgezogen=gewollt&&letzter&&letzter.wlan.probe!=="gescheitert"&&
+    (letzter.wlan.probe==="laeuft"||gewollt!==letzter.wlan.name||!zuhause(letzter));
   const titel=umgezogen?t.wechsel:t.weg,text=umgezogen?mit(t.wechsel_text,{n:gewollt,a:"http://"+heimname(letzter)}):mit(t.z_weg_text,{n:name});
   if(fertig){melden("");lage(umgezogen?"akzent":"fehler",titel,text)}else melden(umgezogen?text:titel);
 }
@@ -270,7 +274,7 @@ function startet(meldung=t.startet){neustartBis=Date.now()+60000;melden(meldung)
 const boardwaehlen=(b,wechsel)=>versuchen(async()=>{
   if(wechsel&&!await fragen(mit(t.board_frage,{n:b.name}),t.board_wechsel,t.board_taste))return;
   try{await rufen("/api/board",JSON.stringify({kennung:b.kennung}));if(wechsel)startet();await nachsehen()}
-  catch(f){grund({409:t.firmware_409})(f)}
+  catch(f){grund({})(f)}
 });
 const schalten=an=>versuchen(async()=>{if(an&&zu&&!await fragen(t.sperre_frage,t.sperre_folge,t.sperre_taste))return;await rufen("/api/sender",JSON.stringify({ein:an}));await nachsehen()});
 $("schalter").onclick=e=>schalten(!ein)(e);
@@ -338,9 +342,9 @@ $("datei").onchange=versuchen(async e=>{
   const neu=await fassungLesen(d);e.target.value="";
   if(!neu)return melden(t.firmware_fremd);
   if(!await fragen(mit(t.firmware_frage,{a:$("wert-firmware").textContent,n:neu}),t.firmware_folge,t.firmware_taste))return;
-  $("firmware").ariaDisabled=laedt=true;bleibt="";if(fertig)lage("akzent",t.firmware_lage,t.firmware_lage_text);
+  $("firmware").ariaDisabled=laedt=true;hinweisen(bleibt="");if(fertig)lage("akzent",t.firmware_lage,t.firmware_lage_text);
   try{await hochladen("/api/firmware",d,p=>melden(mit(t.firmware_laedt,{p})));vorUpdate=platz;startet()}
-  catch(f){melden(t["firmware_"+f.message]||t.fehlt)}
+  catch(f){melden(f.message==="409"?warum(f,{}):t["firmware_"+f.message]||t.fehlt)}
   finally{$("firmware").ariaDisabled=laedt=false}
 });
 function mehrZeigen(zeile){

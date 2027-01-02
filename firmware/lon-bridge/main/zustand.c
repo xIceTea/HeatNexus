@@ -77,7 +77,7 @@ esp_err_t zustand_senden(httpd_req_t *r)
     cJSON_AddStringToObject(j, "board", board ? board->kennung : "");
     cJSON_AddItemToObject(j, "boards", boards());
     cJSON_AddItemToObject(j, "wlan", wlan_zeigen(&w));
-    cJSON_AddStringToObject(j, "adresse", w.adresse);
+    cJSON_AddStringToObject(j, "adresse", w.verbunden ? w.adresse : "");
     cJSON_AddNumberToObject(j, "signal", w.signal);
     cJSON_AddStringToObject(j, "sender", SENDER[v.sender]);
     cJSON_AddNumberToObject(j, "wartet", v.wartet_s);
