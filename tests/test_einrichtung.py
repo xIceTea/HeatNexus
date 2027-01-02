@@ -774,7 +774,10 @@ async def test_nach_dem_entladen_heisst_das_panel_wie_vorher(hass):
     async def merken(_hass, _gewuenscht, version="") -> None:
         fassungen.append(version)
 
-    with patch.object(modul, "_oberflaeche_anwenden", merken):
+    with (
+        patch.object(modul, "_oberflaeche_anwenden", merken),
+        patch.object(modul, "_gemeinsam_gewuenscht", lambda *teile: teile[2] == modul.CONF_PANEL),
+    ):
         await modul._oberflaechen_einrichten(hass, None)
 
     assert fassungen == [str((await async_get_integration(hass, modul.DOMAIN)).version)]

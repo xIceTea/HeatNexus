@@ -995,16 +995,16 @@ async def _oberflaechen_einrichten(
     hass: HomeAssistant, entry: ConfigEntry | None, version: str = ""
 ) -> None:
     """Dashboard und eigene Oberfläche anmelden, solange ein Eintrag sie will, sonst abmelden."""
-    # Ohne Fassung bekäme das Panel einen anderen Namen, und offene Seiten lüden es neu.
-    version = version or str((await async_get_integration(hass, DOMAIN)).version)
     if _gemeinsam_gewuenscht(hass, entry, CONF_DASHBOARD, True):
         await async_setup_dashboard(hass)
     else:
         await async_remove_dashboard(hass)
 
-    await _oberflaeche_anwenden(
-        hass, _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False), version
-    )
+    panel = _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False)
+    if panel and not version:
+        # Ohne Fassung bekäme das Panel einen anderen Namen, und offene Seiten lüden es neu.
+        version = str((await async_get_integration(hass, DOMAIN)).version)
+    await _oberflaeche_anwenden(hass, panel, version)
 
 
 async def _oberflaeche_anwenden(hass: HomeAssistant, gewuenscht: bool, version: str = "") -> None:
