@@ -51,6 +51,12 @@ NAMEN: dict[str, str] = {
     "20/102": "Thermoelement Reserve",
 }
 
+# Abweichend benannte Brennerphase aus `20/108`: Bei zu heißem Kessel steht das Gebläse des LogWIN.
+BRENNERPHASEN_JE_KLASSE: dict[str, dict[int, str]] = {
+    "1409": {0x0220: "geblaese_aus"},
+    "2009": {0x0220: "geblaese_aus"},
+}
+
 TABELLEN: dict[str, dict[int, str]] = {
     "46/104": {
         0: "Keine Zündung",

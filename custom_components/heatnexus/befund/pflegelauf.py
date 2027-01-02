@@ -34,6 +34,7 @@ def pflegeziele_von(coordinator: Any) -> list[Ziel]:
 
 def messen(coordinator: Any, archiv: Any, heute: date) -> None:
     """Zählerpflege: Rest fortschreiben. Ereignis: Tag vermerken. Kalenderpflege: nur Eingabe."""
+    voll: dict[tuple[str, str], Any] = {}
     for z in pflegeziele_von(coordinator):
         if z.pflege.adresse is None:
             continue
@@ -43,6 +44,19 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             continue
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         neu = pflege.fortschreiben(alt, wert, heute, z.max_feld, z.pflege)
+        if pflege.erledigt_seit_stand(alt, wert, z.max_feld, z.pflege):
+            voll[(z.prefix, z.pflege.art)] = wert
+        if z.nach_menge:
+            tage = archiv.tage_k.get(z.prefix, {})
+            # Im Sommer läuft der Kessel zu wenig; dann bleibt das zuletzt gelernte Verhältnis stehen.
+            if je_stunde := pflege.je_betriebsstunde(neu.get("verlauf") or {}, tage, heute):
+                neu["je_stunde"] = je_stunde
+        if z.zugleich and z.pflege.zugleich:
+            korrektur = get_oid_value(coordinator, z.pflege.zugleich["korrektur"], z.prefix)
+            if korrektur is not None:
+                neu["korrektur"] = korrektur
+                if frisch := voll.get((z.prefix, z.pflege.zugleich["mit"])):
+                    neu["intervall"] = pflege.ohne_verlaengerung(frisch, korrektur)
         if z.pflege.weise == pflege.SELBST:
             _merken(neu, "gesperrt", get_oid_value(coordinator, ALARMCODE, z.prefix), NOTBETRIEB)
         if z.pflege.schalter:

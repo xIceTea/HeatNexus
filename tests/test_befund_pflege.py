@@ -786,14 +786,14 @@ def test_eine_versehentliche_wartung_verschiebt_die_frist_nicht(p, weg, takt_daz
 
 
 def test_eine_eingetragene_wartung_kommt_erst_nach_dem_ruecksetzen_neu(p):
-    """Steht der Zähler am Kessel noch auf null, gilt der Kalender; danach zählt null als neue Meldung."""
+    """Steht der Zähler am Kessel noch auf null, gibt es keinen Termin; danach zählt null als neue Meldung."""
     wartung, heute = zaehler(p, "wartung"), date(2026, 12, 20)
     eintrag = p.zuletzt_gesetzt(_gemeldete_wartung(p), heute.isoformat(), "taste")
     for tag in (heute, date(2026, 12, 21)):
         eintrag = p.fortschreiben(eintrag, 0.0, tag, 4216, wartung)
         b = p.befund(wartung, eintrag, tag)
         assert not eintrag["gemeldet"] and "gemeldet" not in b.angaben
-        assert (b.status, b.angaben["datum"]) == ("unauffaellig", "2027-12-20")
+        assert (b.status, b.wert) == ("unauffaellig", None)
 
     eintrag = p.fortschreiben(eintrag, 4216.0, date(2026, 12, 22), 4216, wartung)
     eintrag = p.erledigung_entfernt(eintrag, "2026-12-22")
@@ -844,64 +844,34 @@ def wartung(p, **stand):
     return p.befund(zaehler(p, "wartung"), eintrag, HEUTE)
 
 
-def test_wartung_nach_zaehler_wenn_er_frueher_ablaeuft(p):
-    b = wartung(p, zuletzt="2026-10-01")
-    assert b.angaben["datum"] == "2027-02-28"
-    assert "grenze" not in b.angaben
+@pytest.mark.parametrize("zuletzt", [None, "2023-01-01", "2026-10-01"])
+def test_die_wartung_richtet_sich_nur_nach_dem_zaehler(p, zuletzt):
+    """Wie lange die letzte Wartung her ist, macht sie nicht fällig."""
+    b = wartung(p, zuletzt=zuletzt)
+    assert (b.angaben["datum"], b.status) == ("2027-02-28", "unauffaellig")
+    assert b.angaben["zuletzt"] == zuletzt
 
 
-def test_wartung_spaetestens_zwoelf_monate_nach_der_letzten(p):
-    b = wartung(p, zuletzt="2025-12-10")
-    assert b.angaben["datum"] == "2026-12-10"
-    assert b.angaben["grenze"] == "kalender"
-    assert (b.stufe, b.status) == ("belastbar", "unauffaellig")
-    assert wartung(p, zuletzt="2025-11-22").status == "hinweis"
+def test_ohne_restzaehler_gibt_es_keinen_wartungstermin(p):
+    assert wartung(p, rest=None, zuletzt="2025-01-01").grund == "pflege"
 
 
-@pytest.mark.parametrize(
-    "stand",
-    [
-        {"rest": 1741.0, "verlauf": verlauf(1793.5, 3.5, 16)},
-        {"rest": 140.0, "verlauf": verlauf(143.2, 0.2, 16)},
-        {"verlauf": {}},
-    ],
-)
-def test_der_kalender_gilt_auch_ohne_datum_aus_dem_zaehler(p, stand):
-    """Rest über ein Jahr, ruhender Kessel und fehlender Verlauf."""
-    b = wartung(p, zuletzt="2026-08-01", **stand)
-    assert b.angaben["datum"] == "2027-08-01"
-    assert not {"ruht", "ueber_jahr"} & set(b.angaben)
-
-
-def test_ohne_letzte_wartung_gilt_nur_der_zaehler(p):
-    b = wartung(p)
-    assert b.angaben["datum"] == "2027-02-28"
-    assert b.angaben["ohne_kalender"] is True
-
-
-def test_der_kalender_gilt_auch_ohne_restzaehler(p):
-    b = wartung(p, rest=None, zuletzt="2026-08-01")
-    assert (b.angaben["datum"], b.angaben["grenze"]) == ("2027-08-01", "kalender")
-    assert wartung(p, rest=None).grund == "pflege"
-    assert wartung(p, rest=None, abgestellt=True).grund == "zuletzt"
-
-
-def test_die_frist_nach_der_meldung_geht_dem_kalender_vor(p):
+def test_nach_der_meldung_gelten_drei_monate(p):
     b = wartung(p, rest=0.0, zuletzt="2025-01-01", gemeldet="2026-11-01")
     assert b.angaben["datum"] == "2027-02-01"
 
 
-def test_bei_abgestellter_meldung_zaehlt_nur_der_kalender(p):
-    b = wartung(p, abgestellt=True, zuletzt="2026-10-01", rest=0.0, gemeldet="2026-11-01")
-    assert b.angaben["datum"] == "2027-10-01"
-    assert b.angaben["abgestellt"] is True and "gemeldet" not in b.angaben
-    ohne = wartung(p, abgestellt=True)
-    assert (ohne.status, ohne.grund) == ("braucht_daten", "zuletzt")
+def test_bei_abgestellter_meldung_gibt_es_keinen_termin(p):
+    b = wartung(p, abgestellt=True, zuletzt="2023-10-01", rest=0.0)
+    assert (b.wert, b.status) == (None, "unauffaellig")
+    assert b.angaben["abgestellt"] is True and "datum" not in b.angaben
+    assert b.angaben["zuletzt"] == "2023-10-01"
 
 
-def test_andere_pflege_kennt_keine_kalendergrenze(p):
-    eintrag = {"rest": 400.0, "verlauf": verlauf(460.0, 4.0, 16), "zuletzt": "2025-01-01"}
-    assert p.befund(zaehler(p), eintrag, HEUTE).angaben["datum"] == "2027-02-28"
+def test_eine_eingetragene_wartung_wartet_auf_den_zaehler_am_kessel(p):
+    b = wartung(p, rest=0.0, zuletzt="2026-11-01", quittiert="2026-10-20")
+    assert (b.wert, b.status) == (None, "unauffaellig")
+    assert b.angaben["quittiert"] is True
 
 
 def austragung(p):
@@ -1082,3 +1052,158 @@ def test_der_notbetrieb_nennt_stunden_nur_wo_sie_belegt_sind(p, lauf):
 def test_den_streikbetrieb_liest_erst_eine_ueberfaellige_pflege(lauf, rest, klasse, gelesen):
     c = _kessel(lauf, {"/20/61/0": rest, "/20/62/0": "400"}, klasse=klasse)
     assert ("/1/60/0/41/51/0" in lauf.abruf(c)) is gelesen
+
+
+KESSEL = "/1/60/0"
+
+
+def _pflege_nach_takt(lauf, archiv, klasse, fct, werte, heute, asche_max=168):
+    """Einen Takt messen und die Pflege des Kessels auswerten; `werte` je Adresse `gn/mn`."""
+    from types import SimpleNamespace
+
+    oids = {f"{KESSEL}/{gnmn}/0": wert for gnmn, wert in werte.items()}
+    beschreibungen = [
+        {
+            "oid": oid,
+            "fct_type": fct,
+            "device_id": "kessel",
+            "max": asche_max if "/39/91/" in oid else None,
+        }
+        for oid in oids
+    ]
+    coordinator = SimpleNamespace(
+        data={"devices": beschreibungen, "oids": oids},
+        client=SimpleNamespace(geraeteklasse={"60": klasse}),
+    )
+    lauf.messen(coordinator, archiv, heute)
+    auswertung = load_standalone("befund.auswertung")
+    kontext = auswertung.Kontext("AT", pflege=lauf.geraete(coordinator), heute=heute)
+    (abschnitt,) = auswertung.anlage(archiv, kontext)["abschnitte"]
+    return {b["art"].removeprefix("pflege_"): b for b in abschnitt["befunde"]}
+
+
+def _pelletskessel(je_stunde, tage=16, stunden=5.0, rest=195.0, heute=HEUTE):
+    """Ein Archiv mit Vorjahr und einem Restzähler, der je Betriebsstunde um `je_stunde` sinkt."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    archiv.tage_k[KESSEL] = {
+        (heute - timedelta(days=i)).isoformat(): {"bh": 9000.0 - stunden * i} for i in range(1, 380)
+    }
+    reste = verlauf(rest + je_stunde * stunden * tage, je_stunde * stunden, tage + 1, heute)
+    archiv.pflege_setzen(KESSEL, "reinigung", {"rest": rest, "verlauf": reste})
+    return archiv
+
+
+@pytest.mark.parametrize("klasse", ["1403", "1407", "140a", "140b", "140c", "1415"])
+def test_reinigung_nach_brennstoff_rechnet_nicht_mit_betriebsstunden(lauf, klasse):
+    """Bei 5 h am Tag und wenig Last reichen 195 h Rest länger als 39 Tage."""
+    archiv = _pelletskessel(je_stunde=0.6)
+    b = _pflege_nach_takt(lauf, archiv, klasse, 9, {"20/61": "195"}, HEUTE)["reinigung"]
+    assert b["wert"] == 65.0
+    assert b["angaben"]["vorjahr"] is True
+
+
+def test_ein_zaehler_nach_betriebsstunden_behaelt_seinen_termin(lauf):
+    """Sinkt der Zähler um eine Stunde je Betriebsstunde, ändert die Gewichtung nichts."""
+    b = _pflege_nach_takt(lauf, _pelletskessel(1.0), "1415", 9, {"20/61": "195"}, HEUTE)
+    assert b["reinigung"]["wert"] == 39.0
+
+
+def test_unbekannte_geraeteklasse_rechnet_weiter_mit_betriebsstunden(lauf):
+    b = _pflege_nach_takt(lauf, _pelletskessel(0.6), "2015", 9, {"20/61": "195"}, HEUTE)
+    assert b["reinigung"]["wert"] == 39.0
+
+
+def test_ohne_genug_betriebsstunden_gilt_die_abnahme_des_zaehlers(lauf):
+    archiv = _pelletskessel(je_stunde=0.6, stunden=1.0, rest=60.0)
+    b = _pflege_nach_takt(lauf, archiv, "1415", 9, {"20/61": "60"}, HEUTE)["reinigung"]
+    assert b["angaben"]["vorjahr"] is False
+    assert b["wert"] == 100.0
+
+
+def test_im_sommer_gilt_das_zuletzt_gelernte_verhaeltnis(lauf):
+    archiv = _pelletskessel(je_stunde=0.6, stunden=1.0, rest=60.0)
+    eintrag = archiv.pflege_eintrag(KESSEL, "reinigung")
+    archiv.pflege_setzen(KESSEL, "reinigung", eintrag | {"je_stunde": 0.5})
+    b = _pflege_nach_takt(lauf, archiv, "1415", 9, {"20/61": "60"}, HEUTE)["reinigung"]
+    assert (b["angaben"]["vorjahr"], b["wert"]) == (True, 120.0)
+
+
+def test_quittung_und_stillstand_zaehlen_nicht_zum_verhaeltnis(p):
+    """Ein Sprung nach oben, ein verstelltes Intervall und ein Zähler auf null fallen heraus."""
+    tage = {(HEUTE - timedelta(days=i)).isoformat(): {"bh": 900.0 - 10 * i} for i in range(1, 12)}
+    reste = [40, 34, 28, 650, 644, 638, 300, 294, 288, 0, 0]
+    lauf_ = {(HEUTE - timedelta(days=11 - i)).isoformat(): r for i, r in enumerate(reste)}
+    assert p.je_betriebsstunde({k: float(r) for k, r in lauf_.items()}, tage, HEUTE) == 0.6
+    assert p.je_betriebsstunde(lauf_, {}, HEUTE) is None
+
+
+def _purowin(lauf, asche, haupt, korrektur="-40", **mehr):
+    """PuroWIN mit 168 h Intervall bis zur Asche, die 6 h am Tag läuft."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    for art, rest in (("asche", asche), ("hauptreinigung", haupt)):
+        stand = {"rest": float(rest), "verlauf": verlauf(rest + 96.0, 6.0, 17)}
+        archiv.pflege_setzen(KESSEL, art, stand)
+    werte = {"39/91": str(asche), "39/92": str(haupt), **mehr}
+    if korrektur is not None:
+        werte["14/75"] = korrektur
+    return _pflege_nach_takt(lauf, archiv, "1414", 25, werte, HEUTE)
+
+
+def test_purowin_meldet_die_hauptreinigung_mit_der_asche(lauf):
+    """Bleiben beim Ablauf der Asche unter 90 % ihres Intervalls, gilt ihr Termin für beide."""
+    b = _purowin(lauf, 85, 130)
+    asche, haupt = b["asche"], b["hauptreinigung"]
+    assert haupt["wert"] == asche["wert"] == 15.0
+    assert haupt["angaben"]["datum"] == asche["angaben"]["datum"]
+    assert haupt["angaben"]["zugleich"] is True
+    # Der Rest bleibt, wie ihn die Steuerung meldet.
+    assert haupt["angaben"]["rest_h"] == 130.0
+
+
+def test_mit_aschetonne_bleibt_die_hauptreinigung_bei_ihrem_zaehler(lauf):
+    haupt = _purowin(lauf, 85, 130, **{"39/57": "0"})["hauptreinigung"]
+    assert haupt["wert"] == 22.0
+    assert "zugleich" not in haupt["angaben"]
+
+
+@pytest.mark.parametrize(
+    ("asche", "haupt", "korrektur", "zugleich"),
+    [
+        (85, 236, "-40", True),  # 151 h unter 151,2 h
+        (85, 237, "-40", False),  # 152 h
+        (85, 210, "20", True),  # 125 h unter 90 % von 140 h
+        (85, 212, "20", False),  # 127 h
+        (85, 80, "-40", False),  # die Hauptreinigung läuft zuerst ab
+        (0, 45, "-40", True),
+        (85, 130, None, False),  # ohne gelesene Betreiberebene
+    ],
+)
+def test_zusammengelegt_wird_nur_unter_der_schwelle(lauf, asche, haupt, korrektur, zugleich):
+    befund = _purowin(lauf, asche, haupt, korrektur)["hauptreinigung"]
+    assert befund["angaben"].get("zugleich", False) is zugleich
+
+
+@pytest.mark.parametrize(
+    ("davor", "danach", "haupt", "zugleich"),
+    [
+        ("50", "0", 285, False),  # 200 h sind mehr als 90 % von 168 h
+        ("50", "0", 235, True),  # 150 h
+        ("-20", "-20", 235, False),  # eine Verkürzung bleibt beim kleineren Wert
+        ("0", "50", 285, False),
+    ],
+)
+def test_eine_neue_korrektur_gilt_ab_der_naechsten_entleerung(lauf, davor, danach, haupt, zugleich):
+    """Der höchste Rest aus der Zeit einer größeren Korrektur bestimmt das Intervall nicht mehr."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    takte = []
+    # Zwei Zyklen zu 6 h am Tag; der zweite steht zuletzt bei 85 h.
+    for korrektur, bis in ((davor, 0), (danach, 85)):
+        voll = round(168 * (1 + int(korrektur) / 100))
+        takte += [(rest, korrektur) for rest in range(voll, bis - 1, -6)]
+    takte[-1] = (85, danach)
+    for vor, (asche, korrektur) in zip(range(len(takte) - 1, -1, -1), takte, strict=True):
+        werte = {"39/91": str(asche), "39/92": str(haupt + 6 * vor), "14/75": korrektur}
+        befunde = _pflege_nach_takt(
+            lauf, archiv, "1414", 25, werte, HEUTE - timedelta(days=vor), asche_max=None
+        )
+    assert befunde["hauptreinigung"]["angaben"].get("zugleich", False) is zugleich

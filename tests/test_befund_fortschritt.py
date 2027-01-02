@@ -190,6 +190,7 @@ def test_das_fenster_nennt_stand_oder_grund(flaeche):
 def test_jeder_grund_des_servers_hat_kurzen_und_langen_text(flaeche):
     """Ein Grund ohne Text fiele auf „Sammelt noch Tage“ zurück."""
     gruende = ["heiztage", "naechte", "schaltpunkte", "verbrauch", "messungen", "sockel", "ungenau"]
+    gruende += ["volltag", "nennleistung"]
     assert sorted(flaeche["kurz"]) == sorted(gruende)
     assert "Sammelt noch Tage." not in flaeche["lang"]
 

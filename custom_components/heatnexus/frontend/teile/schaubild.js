@@ -166,21 +166,25 @@ export const SchaubildMixin = (Basis) =>
    * Pumpe ihr Wasser, und alles darüber trägt Wärme in den Speicher ein.
    */
   _speicherzustand(eintrag) {
-    const pumpe = eintrag.laden ? this._foerdert(eintrag.laden) : false;
     // Bei mehreren Erzeugern genügt einer, der wärmer ist. Bis 1.17 steht im gemerkten Aufbau ein einzelner Text.
-    const erzeuger = [eintrag.kessel].flat().filter(Boolean).map((e) => this._zahl(e)).filter((wert) => wert !== null);
+    const erzeuger = [eintrag.kessel].flat();
     // Der untere Fühler ist der Bezug; ohne ihn bleibt der obere als Rückfall.
     const bezug = eintrag.unten
       ? this._zahl(eintrag.unten)
       : eintrag.oben
         ? this._zahl(eintrag.oben)
         : null;
-    const waermer =
-      !erzeuger.length || bezug === null || Math.max(...erzeuger) > bezug + (Number(eintrag.toleranz) || 0);
+    const waermer = (fuehler) => {
+      const werte = fuehler.filter(Boolean).map((e) => this._zahl(e)).filter((wert) => wert !== null);
+      return !werte.length || bezug === null || Math.max(...werte) > bezug + (Number(eintrag.toleranz) || 0);
+    };
+    const pumpe = eintrag.laden
+      ? this._foerdert(eintrag.laden) && waermer(erzeuger)
+      : (eintrag.kesselpumpen || []).some(([entity, kessel]) => this._foerdert(entity) && waermer([kessel]));
     // Eine Wärmequelle ohne Anschluss an die Steuerung führt Wärme zu, ohne
     // dass die Ladepumpe läuft. Liefert sie, lädt der Speicher.
     const quelle = (eintrag.quellen || []).some((e) => this._istAn(e));
-    const laedt = (pumpe && waermer) || quelle;
+    const laedt = pumpe || quelle;
     return { laedt, zieht: (eintrag.entnahme || []).some((e) => this._foerdert(e)) };
   }
 
@@ -796,7 +800,8 @@ export const SchaubildMixin = (Basis) =>
         marke.classList.toggle("laedt", laedt);
         marke.classList.toggle("entlaedt", !laedt && zieht);
         marke.textContent = laedt ? this._t("lädt") : zieht ? this._t("entlädt") : "";
-        const offen = eintrag.laden && !this._hatWert(eintrag.laden);
+        const ladepumpen = eintrag.laden ? [eintrag.laden] : (eintrag.kesselpumpen || []).map(([entity]) => entity);
+        const offen = ladepumpen.length > 0 && !ladepumpen.some((entity) => this._hatWert(entity));
         marke.title = `${eintrag.titel} – ${marke.textContent || this._t(offen ? "kein Wert" : "keine Förderung")}`;
       });
     });

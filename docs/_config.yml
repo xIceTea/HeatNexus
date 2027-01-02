@@ -1,5 +1,5 @@
 title: HeatNexus
-description: Windhager-Heizungen in Home Assistant — lokal, ohne Cloud.
+description: Windhager-Heizungen in Home Assistant anzeigen und steuern.
 lang: de
 
 # Kein fertiges Thema: Das Aussehen steht in `_layouts` und `assets/css`.
