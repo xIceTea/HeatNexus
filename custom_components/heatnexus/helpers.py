@@ -292,6 +292,12 @@ def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:
     return coordinator.data.get("oids", {}).get(f"{prefix}{oid}")
 
 
+def modul_stumm(coordinator: Any, *oids: str | None) -> bool:
+    """Ob das Modul einer dieser Adressen nicht mehr antwortet, obwohl die Steuerung erreichbar ist."""
+    pruefen = getattr(coordinator.client, "modul_stumm", None)
+    return callable(pruefen) and any(pruefen(oid) is True for oid in oids if oid)
+
+
 def get_oid_value(
     coordinator: Any, oid: str, prefix: str = "", default: Any = None
 ) -> float | None:

@@ -30,6 +30,8 @@ import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
 import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
 
+const MODUL_STUMM = { text: "Modul antwortet nicht", symbol: "mdi:lan-disconnect", uebersetzen: true };
+
 // Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
 const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
@@ -203,14 +205,15 @@ export const UebersichtMixin = (Basis) =>
     leiste.append(abzeichen, sonder, this._verbindungAbzeichen(anlage));
     this._bindungen.push(() => {
       const stufe = this._stoerungsstufe(anlage);
-      const zustand = kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
+      const stumm = this._stummeModule(anlage).length > 0;
+      const zustand = stumm ? MODUL_STUMM : kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
       const farbe = stufe === "unbekannt" ? "fehler" : stufe;
       for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, farbe === name);
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
       abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
-      const ausfall = Boolean(this._ausfall(anlage));
+      const ausfall = stumm || Boolean(this._ausfall(anlage));
       sonder.classList.toggle("fehler", ausfall);
       sonder.classList.toggle("sonderbetrieb", !ausfall);
       sonder.style.display = zustand ? "" : "none";

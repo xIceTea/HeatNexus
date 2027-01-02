@@ -304,6 +304,8 @@
   "Seit {zeit} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.": "Geen antwoord sinds {zeit}. Controleer of de regelaar is ingeschakeld en met het netwerk is verbonden.",
   "Keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.": "Geen antwoord. Controleer of de regelaar is ingeschakeld en met het netwerk is verbonden.",
   "Steuerung antwortet nicht": "Regelaar antwoordt niet",
+  "Modul antwortet nicht": "Module antwoordt niet",
+  "Stromversorgung und Busleitung prüfen.": "Controleer voeding en buskabel.",
   "Seit {zeit} Uhr. Strom und Netzwerk der Steuerung prüfen.": "Sinds {zeit}. Stroom en netwerk van de regelaar controleren.",
   "Strom und Netzwerk der Steuerung prüfen.": "Stroom en netwerk van de regelaar controleren.",
   "Stabil": "Stabiel",

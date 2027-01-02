@@ -50,6 +50,7 @@ from .gemeinsam import (
     hat_zwischenspeicher,
     praefix_aus_oid,
 )
+from .modulstille import knoten_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -592,6 +593,12 @@ class TransportMixin:
         if str(oid).startswith(f"{praefix}/") and "/".join(rest[:2]) not in FREI_WAEHREND:
             raise mit_text(UmstellungLaeuft, "energy_pilot_schreibsperre")
 
+    def _stummes_modul_sperrt(self, oid: str) -> None:
+        """Ein Modul, das nicht mehr antwortet, nimmt auch keinen Wert an."""
+        if self.modul_stumm(oid):
+            name = self.stumme_module.get(knoten_aus_oid(oid), "")
+            raise mit_text(WindhagerWriteError, "modul_stumm", modul=name, oid=oid)
+
     def schreibsperre_grund(self, oid: str) -> str | None:
         """Der Übersetzungsschlüssel, mit dem ein Schreiben auf `oid` abgewiesen wird, sonst `None`."""
         gnmn = gnmn_aus_oid(oid)
@@ -808,6 +815,7 @@ class TransportMixin:
         """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
+        self._stummes_modul_sperrt(oid)
         if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
             if dazu is not None:
                 raise ValueError(f"dazu only applies to total counters, not {oid}")
@@ -829,6 +837,7 @@ class TransportMixin:
         """
         self._schreibsperre_pruefen(oid)
         self._umstellung_sperrt(oid)
+        self._stummes_modul_sperrt(oid)
 
         async def schreiben() -> str | None:
             async with self._zaehlersperren.setdefault(oid, asyncio.Lock()):
@@ -943,6 +952,7 @@ class TransportMixin:
     async def _objekt_senden(self, full_oid, payload: dict, abgelehnt: str) -> None:
         """PUT eines Objekts; eine Absage der Anlage wird zur übersetzten Meldung."""
         self._umstellung_sperrt(full_oid)
+        self._stummes_modul_sperrt(full_oid)
         # Umlaute unverändert als UTF-8, wie das Bediengerät sie sendet.
         rumpf = json.dumps(payload, ensure_ascii=False).encode()
         status, body = await self._put(self._object_url(full_oid), rumpf, full_oid)

@@ -35,7 +35,7 @@ from ..const import (
     FCT_HEIZKREIS_INFINITY,
     SIGNAL_BETRIEBSWAHL_GEWAEHLT,
 )
-from ..helpers import get_oid_value
+from ..helpers import get_oid_value, modul_stumm
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
 from ..texte import als_daten, woerterbuch
@@ -1814,8 +1814,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return self._ausgefallen() or not self.coordinator.erste_antwort.is_set()
 
     def _ausgefallen(self) -> bool:
-        """Ob der letzte Abruf der Steuerung gescheitert ist."""
-        return not getattr(self.coordinator, "last_update_success", True)
+        """Ob der letzte Abruf der Steuerung gescheitert ist oder das Modul des Heizkreises schweigt."""
+        if not getattr(self.coordinator, "last_update_success", True):
+            return True
+        return modul_stumm(self.coordinator, f"{self.prefix}{OID_TEMPERATUR}")
 
     def _aussen_alt(self) -> bool:
         """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""

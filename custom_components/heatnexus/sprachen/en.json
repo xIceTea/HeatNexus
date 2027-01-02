@@ -304,6 +304,8 @@
   "Seit {zeit} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.": "No response since {zeit}. Check that the controller is powered on and connected to the network.",
   "Keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.": "No response. Check that the controller is powered on and connected to the network.",
   "Steuerung antwortet nicht": "Controller does not respond",
+  "Modul antwortet nicht": "Module not responding",
+  "Stromversorgung und Busleitung prüfen.": "Check power supply and bus cable.",
   "Seit {zeit} Uhr. Strom und Netzwerk der Steuerung prüfen.": "Since {zeit}. Check power and network of the controller.",
   "Strom und Netzwerk der Steuerung prüfen.": "Check power and network of the controller.",
   "Stabil": "Stable",

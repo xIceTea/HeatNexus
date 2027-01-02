@@ -27,7 +27,7 @@ from .const import (
 from .error_texts import parse_messages
 from .exceptions import WindhagerWriteError, mit_text
 from .geraete import modell
-from .helpers import enum_texte, geraeteklassen, parse_value
+from .helpers import enum_texte, geraeteklassen, modul_stumm, parse_value
 from .lon import ungueltig as lon_ungueltig
 from .registrierung import uebergeordnet
 
@@ -271,6 +271,10 @@ def steuerung_verweis(coordinator: Any) -> dict[str, Any]:
     )
 
 
+# Felder eines Deskriptors, die weitere Adressen für denselben Wert nennen.
+WEITERE_ADRESSEN = ("ausloeser_oid", "bezugs_oid", "soll_oid", "hysterese_oid", "zustand_oid")
+
+
 class MeldungsQuelle:
     """Entitäten, deren Wert aus der Gerätemeldung (`FExxmsg`) entsteht.
 
@@ -321,7 +325,10 @@ class MeldungsQuelle:
 
     @property
     def available(self) -> bool:
-        return self.coordinator.last_update_success and self._raw is not None
+        if not self.coordinator.last_update_success or self._raw is None:
+            return False
+        # Eine anliegende Meldung führt die Steuerung selbst; ohne Meldung sagt ein stummes Modul nichts.
+        return bool(self._meldungen) or not modul_stumm(self.coordinator, f"/1/{self._node_id}/")
 
 
 class WindhagerEntity(CoordinatorEntity, RestoreEntity):
@@ -522,8 +529,14 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         return freigabe.freigegeben(self._descriptor["freigabe"], praefix, werte)
 
     @property
+    def _modul_stumm(self) -> bool:
+        """Ob eines der Module schweigt, aus denen der Wert dieser Entität entsteht."""
+        weitere = (self._descriptor.get(feld) for feld in WEITERE_ADRESSEN)
+        return modul_stumm(self.coordinator, self._oid, *weitere)
+
+    @property
     def available(self) -> bool:
-        if not self.freigegeben:
+        if not self.freigegeben or self._modul_stumm:
             return False
         if not self._require_value_for_available:
             return super().available
