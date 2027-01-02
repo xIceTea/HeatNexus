@@ -635,6 +635,12 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert leitung.zeile() == "OK"
         assert leitung.fragen("Q 5 60 0B020A") == "A 5 0B010A000A"
         assert leitung.fragen("Q 6 61 0B020A") == "E 6 TIMEOUT"
+        # Der einzige Schreibbefehl: `3/58` am Heizkreis 15 auf -0,5 K, danach zurücklesen.
+        lesen = "0E0106210403BA0040"
+        assert leitung.fragen(f"Q 7 15 {lesen}") == "A 7 0E0106210ABA010D041E00E2FF0000"
+        assert leitung.fragen("Q 8 15 0E0206230603BA0040FBFF") == "A 8"
+        assert leitung.fragen(f"Q 9 15 {lesen}") == "A 9 0E0106210ABA010D041E00E2FFFBFF"
+        assert leitung.fragen("Q 10 15 0E0306230603BA00401F00") == "E 10 DENIED", "3,1 K"
         assert leitung.fragen("STAT").startswith("S sender=on ")
         vorher = b.stand()["speicher"]
         for nr in range(100, 200):

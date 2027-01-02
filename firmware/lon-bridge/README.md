@@ -57,7 +57,7 @@ Beim Senden hört dieses Modul nicht mit. Die Bridge erkennt daher weder einen d
 
 ### Weitere Ziele
 
-Eine Gegenstelle für den Tisch, die sich wie ein Kessel verhält und nie an eine Heizung gehört:
+Eine Gegenstelle für den Tisch, die sich wie ein Kessel verhält und nie an eine Heizung gehört. Sie antwortet zusätzlich als Heizkreis auf Knoten 15, an dem sich „Behaglichkeit Korrekturwert“ schreiben und zurücklesen lässt:
 
 ```bash
 idf.py -B build-pruefkessel -D SDKCONFIG=build-pruefkessel/sdkconfig -D LON_ZIEL=pruefkessel build

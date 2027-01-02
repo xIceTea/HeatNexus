@@ -8,11 +8,13 @@
 #include "freertos/task.h"
 #include "leitung.h"
 
-enum { KNOTEN = 60, MELDEN_MS = 3000 };
+enum { KNOTEN = 60, MODUL = 15, MELDEN_MS = 3000 };
 
 static const uint8_t NEURON[6] = {0x02, 0xA4, 0xC6, 0xE8, 0x00, 0x3C};
 static const uint8_t PROGRAMM[8] = {0x90, 0x00, 0x01, 0x14, 0x03, 0x00, 0x00, 0x01};
 static QueueHandle_t s_empfangen;
+/* Der Korrekturwert `3/58` des Heizkreises am Modul, in Zehntel Kelvin. */
+static int16_t s_korrektur;
 
 static void empfangen(const leitung_rahmen *f) { xQueueSend(s_empfangen, f, 0); }
 
@@ -37,18 +39,48 @@ static size_t antworten(const uint8_t *apdu, size_t n, bool *sucht, uint8_t *aus
     return 0;
 }
 
+/* Das Modul kennt nur `3/58`: Beschreibung mit Grenzen und Wert lesen, Wert schreiben. */
+static size_t modul_antworten(const uint8_t *apdu, size_t n, bool *quittung, uint8_t *aus)
+{
+    static const uint8_t ADRESSE[] = {0x03, 0x80 | 58, 0x00, 0x40};
+    if (n < 9 || apdu[0] != 0x0E || apdu[2] != 0x06 || memcmp(apdu + 5, ADRESSE, sizeof ADRESSE) != 0) {
+        return 0;
+    }
+    if (apdu[3] == 0x23 && apdu[4] == 6 && n == 11) {
+        s_korrektur = (int16_t)(apdu[9] | apdu[10] << 8);
+        *quittung = true;
+        return 0;
+    }
+    if (apdu[3] != 0x21 || apdu[4] != 4 || n != 9) {
+        return 0;
+    }
+    /* Kopf: Adresse, Typ 13 (Zehntel mit Vorzeichen), Einheit K; dann oben, unten, Wert. */
+    const uint8_t antwort[] = {0x0E, apdu[1], 0x06, 0x21, 10, 0xBA, 0x01, 0x0D, 0x04, 30, 0, 0xE2, 0xFF,
+                               (uint8_t)s_korrektur, (uint8_t)((uint16_t)s_korrektur >> 8)};
+    memcpy(aus, antwort, sizeof antwort);
+    return sizeof antwort;
+}
+
 size_t pruefkessel_antwort(const uint8_t *r, size_t laenge, uint8_t *aus)
 {
     static bool sucht;
-    size_t kopf = r[1] == 0x11 ? 5 : r[1] == 0x19 ? 6 : r[1] == 0x1D ? 11 : 0;
+    /* 0x09 ist ein bestätigter Dienst an einen Knoten; die Antwort darauf ist eine Quittung. */
+    bool an_knoten = r[1] == 0x19 || r[1] == 0x09;
+    size_t kopf = r[1] == 0x11 ? 5 : an_knoten ? 6 : r[1] == 0x1D ? 11 : 0;
+    uint8_t wer = an_knoten ? r[5] & 0x7F : KNOTEN;
     if (!kopf || laenge < kopf + 5 || r[kopf] != LON_DOMAIN || r[kopf + 1] > 15 ||
-        (r[1] == 0x19 && r[5] != (0x80 | KNOTEN)) || (r[1] == 0x1D && memcmp(r + 5, NEURON, 6) != 0)) {
+        (an_knoten && (!(r[5] & 0x80) || (wer != KNOTEN && wer != MODUL))) ||
+        (r[1] == 0x1D && memcmp(r + 5, NEURON, 6) != 0)) {
         return 0;
     }
-    const uint8_t anfang[] = {0, 0x19, LON_SUBNETZ, 0x80 | KNOTEN, r[2], r[3], LON_DOMAIN, 0x20 | r[kopf + 1]};
+    const uint8_t anfang[] = {0, r[1] == 0x09 ? 0x09 : 0x19, LON_SUBNETZ, 0x80 | wer, r[2], r[3], LON_DOMAIN,
+                              0x20 | r[kopf + 1]};
     memcpy(aus, anfang, sizeof anfang);
-    size_t n = antworten(r + kopf + 2, laenge - kopf - 4, &sucht, aus + 8);
-    return n ? lon_abschliessen(aus, 8 + n) : 0;
+    const uint8_t *apdu = r + kopf + 2;
+    size_t n = laenge - kopf - 4;
+    bool quittung = false;
+    n = wer == MODUL ? modul_antworten(apdu, n, &quittung, aus + 8) : antworten(apdu, n, &sucht, aus + 8);
+    return n || quittung ? lon_abschliessen(aus, 8 + n) : 0;
 }
 
 size_t pruefkessel_meldung(uint8_t *aus)

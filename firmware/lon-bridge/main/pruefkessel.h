@@ -1,4 +1,4 @@
-/* Gegenstelle für den Tisch: ein Kessel als Knoten 60. */
+/* Gegenstelle für den Tisch: ein Kessel als Knoten 60 und ein Heizkreis als Knoten 15, der nur `3/58` kennt. */
 #pragma once
 
 #include <stddef.h>
