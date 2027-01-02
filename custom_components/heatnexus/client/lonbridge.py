@@ -21,8 +21,9 @@ from ..exceptions import CannotConnect, InvalidAuth, WindhagerWriteError, mit_te
 from ..geraete import geraeteklasse
 from . import lon_apdu
 from .kern import WindhagerHttpClient
+from .lon_fehler import Abgewiesen, GeraetRuht, KeineAntwort, ausfallgrund
 from .lon_geraete import LonGeraeteMixin
-from .lon_leitung import Abgewiesen, Bridge, GeraetRuht, KeineAntwort, ausfallgrund
+from .lon_leitung import Bridge
 from .lon_speicher import Antwortspeicher
 from .transport import wirksamer_port
 
@@ -100,12 +101,6 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
 
     # --- Die zwei Stellen des Transports ------------------------------------------------------
 
-    def _meldungssensoren_anlegen(self, node_id, device_id: str, primaer: tuple) -> None:
-        """Nur wo es einen `2/0` Alarmcode gibt; am Bus meldet sonst nichts eine Störung."""
-        adressen = (str(d.get("oid")) for d in self.devices)
-        if any(a.startswith(f"{device_id}/") and a.endswith("/2/0/0") for a in adressen):
-            super()._meldungssensoren_anlegen(node_id, device_id, primaer)
-
     async def _get(self, url: str, semaphore=None, frist: float | None = None):
         """Einen REST-Pfad vom Bus beantworten; ohne Gegenstück dort 404 ohne Anfrage."""
         if self._geschlossen:
@@ -158,24 +153,24 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         return None
 
     async def _bus(
-        self, knoten: int, anfrage: bytes, pruefen: Callable[[bytes], bytes], merken: bool = True
+        self, knoten: int, anfrage: bytes, pruefen: Callable[[bytes], bytes], frisch: bool = False
     ) -> bytes:
         """Die geprüften Nutzdaten einer Anfrage; innerhalb eines Durchgangs genügt je Anfrage eine.
 
-        Außerhalb, etwa bei „Werte jetzt abfragen“, geht jede an den Bus und verwirft den alten Stand.
+        Außerhalb, etwa bei „Werte jetzt abfragen“, und mit `frisch` geht jede an den Bus.
         """
         # Die Bridge stellt ohnehin eine Anfrage zur Zeit; gleiche warten hier auf die erste.
         async with self._reihe:
             try:
-                daten = self._speicher.holen(knoten, anfrage, frisch=not merken)
+                daten = self._speicher.holen(knoten, anfrage, frisch=frisch)
             except LookupError:
-                return await self._bus_lesen(knoten, anfrage, pruefen, merken)
+                return await self._bus_lesen(knoten, anfrage, pruefen, frisch)
             if daten is None:
                 raise lon_apdu.NichtVorhanden("refused before")
             return daten
 
     async def _bus_lesen(
-        self, knoten: int, anfrage: bytes, pruefen: Callable[[bytes], bytes], merken: bool
+        self, knoten: int, anfrage: bytes, pruefen: Callable[[bytes], bytes], frisch: bool
     ) -> bytes:
         antwort = await self._bus_fragen(knoten, anfrage)
         try:
@@ -183,7 +178,7 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         except lon_apdu.NichtVorhanden:
             self._speicher.merken(knoten, anfrage, None)
             raise
-        if merken:
+        if not frisch:
             self._speicher.merken(knoten, anfrage, daten)
         return daten
 
@@ -291,6 +286,12 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
             laeufe < LUECKE_LAEUFE for laeufe in self._stumme_laeufe.values()
         )
 
+    def _meldungssensoren_anlegen(self, node_id, device_id: str, primaer: tuple) -> None:
+        """Nur wo es einen `2/0` Alarmcode gibt; am Bus meldet sonst nichts eine Störung."""
+        adressen = (str(d.get("oid")) for d in self.devices)
+        if any(a.startswith(f"{device_id}/") and a.endswith("/2/0/0") for a in adressen):
+            super()._meldungssensoren_anlegen(node_id, device_id, primaer)
+
     def _kurze_ebene(
         self, prefix: str, menu_id: str, items: list, erwartet: int, schluessel: str
     ) -> None:
@@ -366,14 +367,14 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
     async def _datensatz(self, zahlen: list[int]) -> dict | None:
         _, knoten, fct, gn, mn, idx = zahlen
         oid = "/" + "/".join(map(str, zahlen))
-        merken = f"{gn}/{mn}" not in _UHR
+        frisch = f"{gn}/{mn}" in _UHR
         if klasse := self._kesselklasse(knoten):
             if idx:
                 return None
-            return await self._kesselpunkt(oid, knoten, klasse, f"{gn}/{mn}", {}, merken)
+            return await self._kesselpunkt(oid, knoten, klasse, f"{gn}/{mn}", {}, frisch)
         anfrage = lon_apdu.punkt_anfrage(self._naechster_lauf(), gn, mn, fct, idx)
         pruefen = partial(_eintrag_pruefen, anfrage, adresse=(gn, mn))
-        daten = await self._bus(knoten, anfrage, pruefen, merken)
+        daten = await self._bus(knoten, anfrage, pruefen, frisch)
         return await self._modulpunkt(oid, [knoten, fct, gn, mn, idx], daten)
 
     async def _kesselpunkt(
@@ -383,7 +384,7 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         klasse: str,
         gnmn: str,
         gelesen: dict[int, bytes],
-        merken: bool = True,
+        frisch: bool = False,
     ) -> dict:
         """Ein Datenpunkt des Kessels; mehrere teilen sich über `gelesen` ihre Quellen."""
         if (punkt := lon_apdu.dap_punkt(klasse, gnmn)) is None:
@@ -392,7 +393,7 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
             for nummer in offen:
                 pruefen = partial(lon_apdu.dap_nutzdaten, nummer=nummer)
                 anfrage = lon_apdu.dap_anfrage(nummer)
-                gelesen[nummer] = await self._bus(knoten, anfrage, pruefen, merken)
+                gelesen[nummer] = await self._bus(knoten, anfrage, pruefen, frisch)
         return lon_apdu.dap_satz(oid, klasse, punkt, gelesen)
 
     async def _modulpunkt(self, oid: str, ort: list[int], daten: bytes) -> dict:

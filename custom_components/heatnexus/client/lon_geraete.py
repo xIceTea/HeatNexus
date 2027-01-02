@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
 import logging
 
 from ..exceptions import CannotConnect, mit_text
 from ..geraete import geraeteklasse
 from . import lon_apdu
-from .lon_leitung import KeineAntwort, Knoten
+from .lon_fehler import LON_KEINE_GERAETE, KeineAntwort
+from .lon_leitung import Bridge, Knoten
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -19,7 +20,14 @@ _FCT_JE_KLASSE = {"1409": 10}
 
 
 class LonGeraeteMixin:
-    """Der Gerätebestand hinter der Bridge. Erwartet `bridge`, `knoten` und `_bloecke_lesen`."""
+    """Der Gerätebestand hinter der Bridge; was er vom Client braucht, steht darunter."""
+
+    host: str
+    bridge: Bridge
+    knoten: list[dict]
+    _ebenen_je_funktion: dict[str, dict[int, int]]
+    _decode: Callable[[bytes], str]
+    _bloecke_lesen: Callable[..., Awaitable[bytes]]
 
     async def _struktur_holen(self) -> list[dict]:
         if not self.knoten:
@@ -32,7 +40,7 @@ class LonGeraeteMixin:
         neu = [await self._knoten_lesen(knoten) for knoten in gefunden]
         self.knoten = knoten_vereinen(self.knoten, neu)
         if not self.knoten:
-            raise mit_text(CannotConnect, "lon_keine_geraete", anlage=self.host)
+            raise mit_text(CannotConnect, LON_KEINE_GERAETE, anlage=self.host)
         self._ebenen_je_funktion.clear()
         return self.knoten
 

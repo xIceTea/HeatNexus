@@ -9,13 +9,14 @@ import hmac
 import re
 import socket
 import time
-from typing import NamedTuple, NoReturn
+from typing import NamedTuple
 
 from homeassistant.exceptions import HomeAssistantError
 
 from ..const import LON_PORT, STANDARD_PORT, VERBINDUNG_TIMEOUT
 from ..exceptions import CannotConnect, NameUnbekannt, WindhagerWriteError, mit_text
 from . import lon_apdu
+from .lon_fehler import LON_KEINE_ANTWORT, Abgewiesen, GeraetRuht, KeineAntwort, absage
 from .transport import host_trennen
 
 FASSUNG = "1"
@@ -39,37 +40,6 @@ EIGENE_NUMMER = 127
 _GERAET = re.compile(r"([0-9]{1,3}) ([0-9a-f]{12}) ([0-9a-f]{16})")
 _FIRMWARE = re.compile(r"[0-9A-Za-z.+-]{1,32}")
 _ZAEHLER = re.compile(r"\b([a-z]{1,16})=([a-z]{1,16}|[0-9]{1,10})\b")
-
-# Absagen, die nicht am gefragten Gerät liegen: Der Nutzer muss etwas tun oder warten.
-_ABSAGEN = {
-    "TXOFF": "lon_sender_aus",
-    "WAIT": "lon_sender_wartet",
-    "SILENT": "lon_bus_still",
-    "RATE": "lon_bus_andere_rate",
-    "TAKEN": "lon_nummer_belegt",
-    "FAULT": "lon_sender_stoerung",
-    "DENIED": "lon_abgelehnt",
-}
-
-
-# Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
-ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon_sender_stoerung"}
-
-# Die Bridge selbst schweigt; am Bus antwortet kein Gerät.
-LON_KEINE_ANTWORT = "lon_keine_antwort"
-LON_KEINE_GERAETE = "lon_keine_geraete"
-
-
-class KeineAntwort(TimeoutError):
-    """Der Knoten am Bus antwortet nicht; der letzte Wert bleibt stehen."""
-
-
-class GeraetRuht(KeineAntwort):
-    """Ein stummes Gerät wird gerade nicht gefragt; jede Anfrage kostete die anderen Zeit."""
-
-
-class Abgewiesen(Exception):
-    """Die Bridge weist das Passwort ab."""
 
 
 class Knoten(NamedTuple):
@@ -136,7 +106,7 @@ class Bridge:
         if art == "A":
             with suppress(ValueError):
                 return bytes.fromhex(wert), dauer
-        self._absage(wert)
+        raise absage(wert, self.host)
 
     async def _austausch(self, knoten: int, apdu: bytes) -> tuple[str, str]:
         """Senden und die Zeile mit derselben Nummer abwarten; ältere Antworten fallen weg."""
@@ -148,12 +118,6 @@ class Bridge:
                 kennung, _, wert = rest.partition(" ")
                 if art in ("A", "E") and kennung == nummer:
                     return art, wert
-
-    def _absage(self, grund: str) -> NoReturn:
-        """Aus der Absage der Bridge der passende Fehler; keiner davon ist ein Anmeldefehler."""
-        if text := _ABSAGEN.get(grund):
-            raise mit_text(CannotConnect, text, anlage=self.host)
-        raise KeineAntwort(grund or "invalid answer")
 
     async def zustand(self) -> dict[str, int | str]:
         """Stand des Senders und Zähler der Bridge."""
@@ -183,7 +147,7 @@ class Bridge:
                 while (zeile := await self._zeile()) != "OK":
                     art, *teile = zeile.split()
                     if art == "ERR":
-                        self._absage(teile[0] if teile else "")
+                        raise absage(teile[0] if teile else "", self.host)
                     if art == "N" and (knoten := _knoten(teile)):
                         gefunden[knoten.neuron_id] = knoten
                     if len(gefunden) > GERAETE_MAX:
@@ -310,14 +274,6 @@ class Bridge:
                         await self._senden("PING")
                         while await self._zeile() != "OK":
                             pass
-
-
-def ausfallgrund(fehler: BaseException | None) -> str | None:
-    """Warum über die Bridge keine Werte kommen; `None` bei einer Steuerung mit Netzanschluss."""
-    if isinstance(fehler, KeineAntwort):
-        return LON_KEINE_GERAETE
-    schluessel = getattr(fehler, "translation_key", None)
-    return schluessel if str(schluessel).startswith("lon_") else None
 
 
 def bridge_port(port: int) -> int:

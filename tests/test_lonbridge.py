@@ -170,7 +170,7 @@ async def test_ohne_bridge_endet_der_abruf_beim_ersten_versuch(bruecke, monkeypa
 
 @pytest.mark.parametrize("grund", ["SILENT", "TXOFF"])
 async def test_ein_gescheiterter_abruf_nennt_den_grund_der_bridge(bruecke, grund):
-    from custom_components.heatnexus.client.lon_leitung import _ABSAGEN
+    from custom_components.heatnexus.client.lon_fehler import _ABSAGEN
     from custom_components.heatnexus.exceptions import CannotConnect
 
     server, client = bruecke
@@ -188,7 +188,7 @@ async def test_ein_unbekannter_name_heisst_bridge_ohne_antwort(bruecke, monkeypa
     import socket
 
     from custom_components.heatnexus.client import lon_leitung
-    from custom_components.heatnexus.client.lon_leitung import ausfallgrund
+    from custom_components.heatnexus.client.lon_fehler import ausfallgrund
     from custom_components.heatnexus.exceptions import CannotConnect, NameUnbekannt
 
     async def unbekannt(*args, **kwargs):
@@ -781,7 +781,7 @@ async def test_ein_stummer_wert_beim_ersten_abruf_ist_kein_ausfall(bruecke):
 
 def test_jeder_grund_der_firmware_hat_einen_text():
     """Ohne Eintrag bliebe ein Grund, den nur der Nutzer beheben kann, eine stumme Anlage."""
-    from custom_components.heatnexus.client.lon_leitung import _ABSAGEN
+    from custom_components.heatnexus.client.lon_fehler import _ABSAGEN
 
     quelle = Path(__file__).parent.parent / "firmware/lon-bridge/components/kern/lon_protokoll.c"
     text = quelle.read_text("utf-8")

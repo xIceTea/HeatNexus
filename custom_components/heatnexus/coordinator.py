@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
-from .client.lon_leitung import ENDGUELTIG, ausfallgrund
+from .client.lon_fehler import ENDGUELTIG, ausfallgrund
 from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
