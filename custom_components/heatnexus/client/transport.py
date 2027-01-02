@@ -29,6 +29,7 @@ from ..const import (
     LESE_WIEDERHOLBAR,
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
+    LON_PORT,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     POLL_CONCURRENCY,
@@ -150,6 +151,13 @@ def netzadresse(host: str, port: int | None) -> str:
     if port != STANDARD_PORT:
         return f"{name}:{port}"
     return name
+
+
+def anzeigeadresse(host: str, port: int | None) -> str:
+    """Die Adresse für den Nutzer; ohne den üblichen Port der LON-Bridge, denn ihre Seite liegt auf 80."""
+    if wirksamer_port(host, port) == LON_PORT:
+        return netzadresse(host_trennen(host)[0], STANDARD_PORT)
+    return netzadresse(host, port)
 
 
 def port_von(system: Mapping[str, Any]) -> int:

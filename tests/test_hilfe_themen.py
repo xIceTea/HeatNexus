@@ -35,6 +35,11 @@ def test_nur_themen_die_die_anlage_hat(hilfe):
     assert hilfe["leereAnlage"] == ["Meldungen"]
 
 
+def test_nur_lesbare_anlage_hat_keine_eintraege_zum_verstellen(hilfe):
+    assert hilfe["nurLesend"] == ["Kessel", "Meldungen"]
+    assert hilfe["nurLesendDaneben"]["karte"] == "a|heizkreis:a1"
+
+
 def test_ein_eintrag_springt_zur_karte(hilfe):
     assert hilfe["sprung"] == {
         "reiter": "steuerung",

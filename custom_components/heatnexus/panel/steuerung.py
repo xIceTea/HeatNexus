@@ -603,6 +603,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
                 "entity": treffer["entity_id"],
                 "titel": beschriftung,
                 "symbol": symbol,
+                "schluessel": schluessel[0] if schluessel else None,
                 **rueckfrage_zu(mustername(treffer)),
                 "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
             }

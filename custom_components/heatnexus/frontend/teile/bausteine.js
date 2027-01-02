@@ -693,6 +693,14 @@ export const BausteineMixin = (Basis) =>
       );
     }
 
+    /** Die Zeile über den Karten einer Anlage hinter der LON-Bridge; ohne Karten oder mit Bedienung keine. */
+    _nurLesendKarte(karten) {
+      if (!this._nurLesend || !(karten || []).length) return [];
+      const knoten = this._hinweisKnoten(this._t("Über die LON-Bridge liest HeatNexus nur. Verstellen lässt sich die Anlage am Bediengerät."));
+      knoten.classList.add("nur-lesend");
+      return [{ id: "nur-lesend", titel: "LON-Bridge", knoten, fest: true }];
+    }
+
     _hinweisKnoten(text) {
       const hinweis = document.createElement("div");
       hinweis.className = "hinweis";

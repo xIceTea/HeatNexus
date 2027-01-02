@@ -27,7 +27,7 @@ from .anordnung import (
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
-from .client.transport import netzadresse, port_von
+from .client.transport import anzeigeadresse, port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
@@ -53,7 +53,7 @@ from .einstellungen_felder import (
     steuerungsfelder,
     texte_laden,
 )
-from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
+from .einstellungen_neu import einlesestand, erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
 from .erkennungsstand import laufzeitdaten, systems
@@ -108,7 +108,7 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
-        "kurz": kurzwerte_steuerung(entry, host, netzadresse(host, port_von(system)), felder),
+        "kurz": kurzwerte_steuerung(entry, host, anzeigeadresse(host, port_von(system)), felder),
         "felder": [feld.angaben for feld in felder.values()],
         **quellen_angaben(hass, entry, host),
     }
@@ -147,6 +147,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "steuerungen": steuerungen,
                 "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(entry, verbunden),
+                "einlesen": einlesestand(entry),
                 "vorschlaege": await vorschlaege(hass, entry, felder, ignoriert) if punkte else [],
             }
         )

@@ -321,11 +321,17 @@ export const AutomatikMixin = (Basis) =>
     _automatikReiter(anlage) {
       this._automatikHolen();
       this._automatikUhrStellen();
+      const lesend = (a) => Boolean(a && a.nur_lesend);
+      if (lesend(anlage)) {
+        const satz = "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge liest HeatNexus nur.";
+        return [{ id: "automatik", titel: "Automatik", knoten: this._hinweisKnoten(this._t(satz)), voll: true }];
+      }
       const daten = this._automatik;
       if (!daten) {
         return [{ id: "automatik", titel: "Automatik", knoten: this._hinweisKnoten(this._ladetext("automatik", "Die Automatik lädt …")) }];
       }
-      const alle = daten.heizkreise || [];
+      // Unter „Alle“ fehlen die Kreise hinter einer LON-Bridge, dort lässt sich keine Automatik einrichten.
+      const alle = (daten.heizkreise || []).filter((kreis) => !lesend(this._anlagen().find((a) => a.id && a.id === kreis.anlage_id)));
       const eigene = alle.filter((kreis) => !anlage || !anlage.id || kreis.anlage_id === anlage.id);
       // Eingerichtete zuerst: Ein unbenutzter Kreis soll den benutzten nicht nach unten schieben.
       const kreise = [...(this._anlagen().length > 1 ? eigene : alle)].sort(

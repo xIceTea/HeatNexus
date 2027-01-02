@@ -95,6 +95,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     this._zeitprogrammUhrStellen();
     const getrennt = this._stilwahl("zp_karten") === "getrennt";
     const teile = nachTeilen(anlage.zeitprogramme).flatMap((teil) => (getrennt ? this._teilGetrennt(teil) : [teil]));
+    const hinweis = this._nurLesendKarte(anlage.zeitprogramme);
     const karten = teile.map((stueck) => ({
       id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
       titel: stueck.titel || this._teilTitel(stueck),
@@ -108,7 +109,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
     this._aufSchaltzeitenWarten(teile.filter((_, stelle) => !karten[stelle].knoten));
-    return karten;
+    return [...hinweis, ...karten];
   }
 
   /** Den Reiter einmal neu bauen, sobald ein Teil ohne Karte seine ersten Schaltzeiten bekommt. */
@@ -150,8 +151,10 @@ export const ZeitprogrammeMixin = (Basis) =>
     const raster = knoten.length && knoten[0].closest ? knoten[0].closest(".raster") : null;
     if (!raster || this._gezogen) return;
     if (!RASTERFOLGE.has(raster)) RASTERFOLGE.set(raster, [...raster.children]);
+    const fest = (kind) => kind.classList.contains("fest");
     const laeuft = (kind) => [kind, ...kind.querySelectorAll(".zp-karte")].some((k) => k.classList.contains("aktiv"));
-    const soll = aktiveZuerst(RASTERFOLGE.get(raster), laeuft);
+    const folge = RASTERFOLGE.get(raster);
+    const soll = [...folge.filter(fest), ...aktiveZuerst(folge.filter((kind) => !fest(kind)), laeuft)];
     if (!soll.some((kind, stelle) => raster.children[stelle] !== kind)) return;
     // Umgehängte Knoten verlieren den Fokus; wer per Tastatur in einer Karte stand, bleibt dort.
     const fokus = this.shadowRoot.activeElement;
@@ -866,7 +869,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _aktivierenTaste(programm, rueckmeldung) {
-    if (!programm.wirkung || !programm.wirkung.ziel) return null;
+    if (!programm.wirkung || !programm.wirkung.ziel || nurLesen(programm)) return null;
     const taste = document.createElement("button");
     taste.type = "button";
     taste.className = "zp-taste zp-aktivieren";

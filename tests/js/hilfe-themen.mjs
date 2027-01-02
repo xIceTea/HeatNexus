@@ -150,6 +150,16 @@ const befund = {};
   befund.leereAnlage = themen(leer);
 }
 
+// Eine nur lesbare Anlage bietet nichts zum Verstellen an; steht eine andere daneben, führt der Eintrag nur dorthin.
+{
+  const lesbar = anlage("Kessel", "l", { nur_lesend: true });
+  befund.nurLesend = themen(bauen([lesbar]));
+  const beide = bauen([lesbar, anlage("Haus", "a")]);
+  oeffnen(beide, "Raumtemperatur");
+  waehlen(beide, "Vorübergehend ändern");
+  befund.nurLesendDaneben = lage(beide);
+}
+
 // Meldung zurücksetzen geht nur mit einem Störspeicher.
 {
   const seite = bauen([anlage("Haus", "a", { stoerspeicher: "sensor.speicher" })]);

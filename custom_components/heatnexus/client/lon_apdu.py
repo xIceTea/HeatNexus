@@ -121,6 +121,11 @@ def wert_anfrage(lauf: int, gn: int, mn: int, fct: int, idx: int = 0, block: int
     return _ebus(lauf, WERT, gn, 0x80 | mn, *_auswahl(fct, idx, 1, block))
 
 
+def ohne_laufnummer(apdu: bytes) -> bytes:
+    """Ein Rahmen ohne die Zählnummer der Modulanfragen; Kesselrahmen tragen keine."""
+    return apdu[:1] + apdu[2:] if apdu[:1] == bytes((EBUS,)) else apdu
+
+
 def nur_lesend(apdu: bytes) -> bool:
     """Ob ein Rahmen zu den erlaubten Leseanfragen gehört; alles andere geht nie hinaus."""
     if apdu[:2] == bytes((DAP, DAP_LESEN)):
@@ -137,10 +142,10 @@ def dap_nutzdaten(apdu: bytes, nummer: int) -> bytes:
     """Die Nutzdaten einer Kesselantwort; eine fremde Antwort ist ein Fehler."""
     if len(apdu) < 2 or apdu[0] != DAP:
         raise LonFehler("no DAP answer")
+    if len(apdu) < 3 or apdu[1] not in (DAP_FEHLT, *DAP_ANTWORT) or apdu[2] != nummer:
+        raise LonFehler("answer to another DAP request")
     if apdu[1] == DAP_FEHLT:
         raise NichtVorhanden(f"DAP {nummer}")
-    if len(apdu) < 3 or apdu[1] not in DAP_ANTWORT or apdu[2] != nummer:
-        raise LonFehler("answer to another DAP request")
     return apdu[3:]
 
 
@@ -319,33 +324,46 @@ def _aktor(punkt: Punkt, roh: bytes) -> int:
     return -1 if punkt.gegenkanal is not None and kanal == punkt.gegenkanal else 0
 
 
-def _dap_wert(klasse: str, punkt: Punkt, roh: bytes, drehzahl: bytes) -> Decimal | int | str | None:
-    """Der Wert aus den aneinandergehängten Antworten; zu kurz oder Leermarke ist `None`."""
-    art = punkt.umrechnung
-    if art == "zaehler_kurz":
-        return _zahl("zehntel", roh[2:4])
-    if art in _ZAHLEN:
-        return _zahl(art, roh)
-    if art == "phase":
-        return _phase(klasse, roh)
-    if art == "uhrzeit":
-        return _uhrzeit(roh)
-    if art == "zeitstempel":
-        return _zeitstempel(roh, punkt.unit_id)
-    if art == "fassung":
-        return f"{roh[0]}.{roh[1]}" if len(roh) >= 2 else None
-    if art == "text":
-        return roh[:10].decode("ascii", "ignore").strip("\x00 ") or None
-    if art == "hex":
-        return roh.hex().upper() if len(roh) >= 2 * len(punkt.quellen) else None
+def _fassung(roh: bytes) -> str | None:
+    return f"{roh[0]}.{roh[1]}" if len(roh) >= 2 else None
+
+
+def _zeichen(roh: bytes) -> str | None:
+    return roh[:10].decode("ascii", "ignore").strip("\x00 ") or None
+
+
+def _hex(punkt: Punkt, roh: bytes) -> str | None:
+    return roh.hex().upper() if len(roh) >= 2 * len(punkt.quellen) else None
+
+
+def _ausgang(punkt: Punkt, roh: bytes, drehzahl: bytes) -> Decimal | int | None:
+    """Der Zustand eines Ausgangs; ein laufendes Gebläse meldet statt 1 seine Drehzahl."""
     if len(roh) < 4:
         return None
-    if art == "betriebsart":
-        return _betriebsart(roh)
     laeuft = _aktor(punkt, roh)
-    if art == "drehzahl" and laeuft:
-        return _zahl("zahl", drehzahl)
-    return laeuft
+    return _zahl("zahl", drehzahl) if laeuft and punkt.umrechnung == "drehzahl" else laeuft
+
+
+# Umrechnungen, die keine bloße Zahl ergeben; alle übrigen stehen in `_ZAHLEN` oder sind Ausgänge.
+_UMRECHNUNGEN: dict[str, Callable[[str, Punkt, bytes], Decimal | int | str | None]] = {
+    "zaehler_kurz": lambda _, __, roh: _zahl("zehntel", roh[2:4]),
+    "phase": lambda klasse, _, roh: _phase(klasse, roh),
+    "uhrzeit": lambda _, __, roh: _uhrzeit(roh),
+    "zeitstempel": lambda _, punkt, roh: _zeitstempel(roh, punkt.unit_id),
+    "fassung": lambda _, __, roh: _fassung(roh),
+    "text": lambda _, __, roh: _zeichen(roh),
+    "hex": lambda _, punkt, roh: _hex(punkt, roh),
+    "betriebsart": lambda _, __, roh: _betriebsart(roh) if len(roh) >= 4 else None,
+}
+
+
+def _dap_wert(klasse: str, punkt: Punkt, roh: bytes, drehzahl: bytes) -> Decimal | int | str | None:
+    """Der Wert aus den aneinandergehängten Antworten; zu kurz oder Leermarke ist `None`."""
+    if punkt.umrechnung in _ZAHLEN:
+        return _zahl(punkt.umrechnung, roh)
+    if umrechnen := _UMRECHNUNGEN.get(punkt.umrechnung):
+        return umrechnen(klasse, punkt, roh)
+    return _ausgang(punkt, roh, drehzahl)
 
 
 def dap_quellen(punkt: Punkt, gelesen: Mapping[int, bytes]) -> tuple[int, ...]:
@@ -357,18 +375,21 @@ def dap_quellen(punkt: Punkt, gelesen: Mapping[int, bytes]) -> tuple[int, ...]:
     return (punkt.drehzahl,) if len(roh) == 4 and _aktor(punkt, roh) else ()
 
 
+def _rohdaten(punkt: Punkt, gelesen: Mapping[int, bytes]) -> bytes:
+    """Die Antworten der Quellen; berechnete Werte nehmen von jeder zwei Byte."""
+    if len(punkt.quellen) == 1:
+        return gelesen[punkt.quellen[0]]
+    teile = [gelesen[q][:2] for q in punkt.quellen]
+    return b"".join(teile) if all(len(t) == 2 for t in teile) else b""
+
+
 def dap_satz(oid: str, klasse: str, punkt: Punkt, gelesen: Mapping[int, bytes]) -> dict[str, Any]:
     """Der Datensatz eines Kesselpunkts aus den Nutzdaten seiner Quellen."""
     gnmn = "/".join(oid.split("/")[4:6])
     type_id, step_id, unten, oben, auswahl, geschuetzt = _GRENZEN[klasse][gnmn]
     unit_id = punkt.unit_id
     satz = _satz(oid, type_id, unit_id, step_id, geschuetzt)
-    if len(punkt.quellen) > 1:
-        # Berechnete Werte nehmen von jeder Quelle zwei Byte.
-        teile = [gelesen[q][:2] for q in punkt.quellen]
-        roh = b"".join(teile) if all(len(t) == 2 for t in teile) else b""
-    else:
-        roh = gelesen[punkt.quellen[0]]
+    roh = _rohdaten(punkt, gelesen)
     wert: Decimal | int | str | None
     if punkt.umrechnung.endswith("_grenzen"):
         art = punkt.umrechnung.removesuffix("_grenzen")

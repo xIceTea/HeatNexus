@@ -43,9 +43,11 @@ from . import (
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
-from .client.lonbridge import bridge_antwortet, bridge_port, geraete_am_bus
-from .client.transport import host_trennen, netzadresse, port_von
+from .client.lon_leitung import bridge_antwortet, bridge_port
+from .client.lonbridge import geraete_am_bus
+from .client.transport import anzeigeadresse, host_trennen, netzadresse, port_von
 from .const import (
+    ANLEITUNG_LON_BRIDGE,
     ANLEITUNG_PASSWORT,
     CONF_DASHBOARD,
     CONF_ERSTER_START,
@@ -77,6 +79,7 @@ from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import ausstehend, laufzeitdaten, stand_vergessen
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
+    ABSCHNITT_PORT,
     adresse_lesen,
     anlagenkennung,
     energy_pilot_praefix,
@@ -185,11 +188,13 @@ _BRIDGE_FEHLER = frozenset(
         "lon_sender_aus",
         "lon_sender_wartet",
         "lon_bus_still",
+        "lon_bus_andere_rate",
         "lon_nummer_belegt",
         "lon_sender_stoerung",
         "lon_abgelehnt",
         "lon_keine_bridge",
         "lon_keine_geraete",
+        "lon_keine_antwort",
     }
 )
 
@@ -208,7 +213,7 @@ async def _an_bridge_anmelden(
         fehler = "name_unbekannt"
     except CannotConnect as grund:
         schluessel = grund.translation_key or ""
-        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "cannot_connect"
+        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "lon_keine_antwort"
     except Exception:
         _LOGGER.exception("Unerwarteter Fehler an der LON-Bridge %s", netzadresse(host, port))
         fehler = "unknown"
@@ -277,7 +282,7 @@ def _im_reservierten_netz(host: str) -> bool:
 
 def _anzeigename(system: Mapping[str, Any]) -> str:
     """Bezeichnung mit Adresse, wie im Menü; ein anderer Port als 80 steht dabei."""
-    adresse = netzadresse(system[CONF_HOST], port_von(system))
+    adresse = anzeigeadresse(system[CONF_HOST], port_von(system))
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
@@ -393,9 +398,15 @@ def _ohne_passwort(eingabe: Mapping[str, Any] | None) -> dict[str, Any]:
     return {k: v for k, v in (eingabe or {}).items() if k != CONF_PASSWORD}
 
 
+def _port_im_feld(eingabe: Mapping[str, Any] | None, port: int) -> int:
+    """Steht der Port in der Adresse, bleibt das Feld auf 80; aufgeklappt stünde dort ein falscher."""
+    im_feld = {**(eingabe or {}), **(eingabe or {}).get(ABSCHNITT_PORT, {})}.get(CONF_PORT)
+    return STANDARD_PORT if im_feld in (None, STANDARD_PORT) else port
+
+
 def _adresse_zur_meldung(eingabe: Mapping[str, Any], host: str, port: int) -> str:
     """Adresse für die Fehlermeldung; eine ungültige steht so, wie sie eingegeben wurde."""
-    return netzadresse(host, port) if host else str(eingabe.get(CONF_HOST, "")).strip()
+    return anzeigeadresse(host, port) if host else str(eingabe.get(CONF_HOST, "")).strip()
 
 
 def _host_schluessel(host: str) -> str:
@@ -497,7 +508,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         """Das Passwort der gefundenen LON-Bridge erfragen und sie anmelden."""
         errors: dict[str, str] = {}
         host, (port, name) = self._gefunden, self._bridge
-        platzhalter = {"adresse": netzadresse(host, port), "name": name, "eintrag": ""}
+        platzhalter = {"adresse": anzeigeadresse(host, port), "name": name, "eintrag": ""}
         if user_input is not None:
             fehler = await self._steuerung_aufnehmen(
                 user_input, host, port, platzhalter, ueber_bus=True
@@ -615,7 +626,12 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         """Adresse und Zugang einer Steuerung; für jede weitere kommt der Schritt noch einmal."""
         errors: dict[str, str] = {}
         port = STANDARD_PORT
-        platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
+        platzhalter = {
+            "adresse": "",
+            "eintrag": "",
+            "anleitung": ANLEITUNG_PASSWORT,
+            "lon_bridge": ANLEITUNG_LON_BRIDGE,
+        }
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
@@ -628,9 +644,9 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 return umzug
             errors["base"] = fehler
 
-        schema = _zugang_schema("" if self._systeme else self._gefunden, port).extend(
-            _namensfeld(user_input, errors.get("base", ""))
-        )
+        schema = _zugang_schema(
+            "" if self._systeme else self._gefunden, _port_im_feld(user_input, port)
+        ).extend(_namensfeld(user_input, errors.get("base", "")))
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, _ohne_passwort(user_input)),
@@ -844,7 +860,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             user_input = self._ohne_fremden_namen(user_input, host)
             system = next((s for s in systeme if s[CONF_HOST] == host), {})
             gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
-            adresse = netzadresse(host, port_von(system))
+            adresse = anzeigeadresse(host, port_von(system))
             anmeldung = await _anmelden(
                 self.hass,
                 host,
@@ -943,7 +959,9 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_HOST): str,
                 **namensfeld,
                 vol.Optional(CONF_PASSWORD): str,
-                **port_abschnitt(port, offen=anderer),
+                **port_abschnitt(
+                    _port_im_feld(user_input, port) if errors else port, offen=anderer
+                ),
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.
@@ -1169,7 +1187,12 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         """Eine weitere Steuerung an den Eintrag hängen; danach lädt er neu."""
         errors: dict[str, str] = {}
         port = STANDARD_PORT
-        platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
+        platzhalter = {
+            "adresse": "",
+            "eintrag": "",
+            "anleitung": ANLEITUNG_PASSWORT,
+            "lon_bridge": ANLEITUNG_LON_BRIDGE,
+        }
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
@@ -1208,7 +1231,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({vol.Optional(CONF_LABEL): str})
-                .extend(_zugang_schema(port=port).schema)
+                .extend(_zugang_schema(port=_port_im_feld(user_input, port)).schema)
                 .extend(_namensfeld(user_input, errors.get("base", ""))),
                 _ohne_passwort(user_input),
             ),
@@ -1311,7 +1334,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="system_bus" if nur_bus else "system",
             data_schema=schema,
             description_placeholders={
-                "anlage": f"{label} ({netzadresse(host, port_von(system))})".strip(),
+                "anlage": f"{label} ({anzeigeadresse(host, port_von(system))})".strip(),
                 **({"begriffe": nur_bus} if nur_bus else {}),
                 **abruftext,
                 **modbustext,

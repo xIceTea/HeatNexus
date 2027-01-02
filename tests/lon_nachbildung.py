@@ -20,6 +20,9 @@ import struct
 
 PAKET = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 KATALOG = Path(__file__).parent / "daten" / "anlagen"
+# Je Geräteklasse und Fassung die Nummern, die ein Kessel nicht kennt.
+FASSUNGEN = json.loads((KATALOG.parent / "lon_fassungen.json").read_text("utf-8"))
+_GRENZEN = json.loads((PAKET / "lon_grenzen.json").read_text("utf-8"))
 _NUMMERN = json.loads((PAKET / "lon_dap.json").read_text("utf-8"))
 
 ZEITPUNKT = dt.datetime(2019, 3, 2, 17, 34, 51)
@@ -146,6 +149,54 @@ def _objektwert(daten: dict, oid: str, objekt: dict) -> object:
             if (str(k["nodeId"]), str(f["fctId"])) == (knoten, fct)
         )
     return {"4/92": "V 3.22"}.get(_gnmn(oid), "Regler für Prüfung")
+
+
+def kesselanlage(klasse: str) -> dict:
+    """Die Testanlage BioWIN mit einem Kessel dieser Klasse; er führt alle Datenpunkte der Tabelle."""
+    daten = pruefanlage("biowin-1403")
+    for teil in ("einzel", "objekte"):
+        daten[teil] = {o: s for o, s in daten[teil].items() if not o.startswith("/1/60/")}
+    knoten = next(k for k in daten["struktur"] if k["nodeId"] == 60)
+    knoten["programId"] = f"000000{klasse}000000"
+    knoten["functions"] = [{"fctId": 0, "fctType": 9, "lock": False, "name": ""}]
+    daten["funktionen"] = {
+        p: f for p, f in daten["funktionen"].items() if not p.startswith("/1/60/")
+    }
+    punkte: dict[str, dict] = {}
+    vergeben: dict[tuple, str] = {}
+    for ebene, liste in _NUMMERN["klassen"][klasse]["ebenen"].items():
+        for gnmn in liste:
+            oid = f"/1/60/0/{gnmn}/0"
+            _, _, einheit, quellen, *_ = _art(klasse, oid)
+            typ, schritt, unten, oben, auswahl, geschuetzt = _GRENZEN[klasse][gnmn]
+            satz = {"typeId": typ, "stepId": schritt, "unitId": einheit, "writeProt": geschuetzt}
+            satz |= {} if unten is None else {"minValue": unten, "maxValue": oben}
+            satz |= {} if auswahl is None else {"enum": json.dumps(auswahl)}
+            # Datum und Uhrzeit kommen aus einer Nummer, sonst gilt je Nummer der erste Wert.
+            fest = _gnmn(oid) in FEST
+            wert = _pruefwert(oid, satz, klasse)
+            satz["value"] = wert if fest else vergeben.setdefault(tuple(quellen), str(wert))
+            punkte[oid] = satz | {"_menu": ebene}
+    daten["funktionen"]["/1/60/0"] = {"datapoints": punkte}
+    return daten
+
+
+def modulanlage(klasse: str, fct_type: int, ebenen: dict[str, str], einzeln: tuple = ()) -> dict:
+    """Ein einzelnes Modul; `ebenen` nennt je Datenpunkt die Ebene, `einzeln` steht in keiner."""
+    praefix = "/1/16/0"
+
+    satz = {"typeId": 3, "unitId": 1, "writeProt": True, "value": "42"}
+    satz |= {"minValue": "0", "maxValue": "90"}
+
+    punkte = {f"{praefix}/{g}/0": {**satz, "_menu": ebene} for g, ebene in ebenen.items()}
+    funktion = {"fctId": 0, "fctType": fct_type, "lock": False, "name": ""}
+    knoten = {"nodeId": 16, "neuronId": "02a4c6e80010", "programId": f"000000{klasse}000000"}
+    return {
+        "struktur": [{**knoten, "name": "", "functions": [funktion]}],
+        "funktionen": {praefix: {"datapoints": punkte}},
+        "einzel": {f"{praefix}/{g}/0": (dict(satz), 200) for g in einzeln},
+        "objekte": {},
+    }
 
 
 def _klasse(daten: dict, knoten: int) -> str:
@@ -342,6 +393,17 @@ def _programmbytes(bloecke: list[dict]) -> bytes:
 # --- Bridge -----------------------------------------------------------------------------------
 
 
+# Wie die Firmware ihren Sender in `STAT` nennt, je Grund der Absage.
+SENDERSTAND = {
+    "TXOFF": "off",
+    "WAIT": "listening",
+    "SILENT": "silent",
+    "RATE": "rate",
+    "TAKEN": "taken",
+    "FAULT": "fault",
+}
+
+
 class Nachbildung:
     """Der TCP-Server der Bridge. `stoerung` gibt je Anfrage eine Absage oder `stumm` vor."""
 
@@ -407,6 +469,9 @@ class Nachbildung:
             self._schreiben(schreiber, *(zeilen if self.sender_an else [f"ERR {self.sperrgrund}"]))
         elif art == "Q":
             self._frage(schreiber, *teile)
+        elif art == "STAT":
+            sender = "on" if self.sender_an else SENDERSTAND[self.sperrgrund]
+            self._schreiben(schreiber, f"S sender={sender} frames=12 crc=1 sent=9 timeouts=2")
         else:
             self._schreiben(schreiber, "OK")
 

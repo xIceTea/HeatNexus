@@ -797,7 +797,8 @@ class MetadatenMixin:
         Die Parameterliste des Herstellers vergibt denselben Namen mehrfach:
         „Betriebswahl" gibt es als Bedienung (3/50) und als Anzeige der
         Serviceebene (4/14), „WW-Zirkulationsprogramm" zweimal (5/64, 5/65).
-        Bei Gleichstand wird die Datenpunktadresse angehängt.
+        Bei Gleichstand wird die Datenpunktadresse angehängt. Ist nur einer der Werte
+        eingeschaltet, behält er seinen Namen.
         """
         namen_je_geraet: dict[tuple, list] = {}
         for d in self.devices:
@@ -812,7 +813,11 @@ class MetadatenMixin:
         for (_geraet, _name), gruppe in namen_je_geraet.items():
             if len(gruppe) < 2:
                 continue
-            for d in self._ueber_deutsch_trennen(gruppe):
+            gruppe = self._ueber_deutsch_trennen(gruppe)
+            sichtbar = [d for d in gruppe if d.get("enabled_default", True)]
+            for d in gruppe:
+                if sichtbar == [d]:
+                    continue
                 praefix = d["oid"].rsplit("/", 3)[0]
                 d["name"] = f"{d['name']} ({self._gnmn(praefix, d['oid'])})"
 

@@ -12,14 +12,23 @@ from typing import TYPE_CHECKING
 import aiohttp
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
+from .client.lon_fehler import (
+    ENDGUELTIG,
+    LON_SENDER_WARTET,
+    NACHFRAGE_S,
+    ausfallgrund,
+)
+from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
     ABRUF_TIMEOUT,
+    AUSFALL_NACH,
     AUTH_FEHLER_GRENZE,
     BACKOFF_MAX,
     DOMAIN,
@@ -43,21 +52,37 @@ FEHLER_ABRUF = "Unerwarteter Fehler beim Abruf von %s"
 _LOGGER = logging.getLogger(__name__)
 
 
-def stoerung_melden(hass, entry, host: str, label: str) -> None:
+def _geraetelink(hass, entry, host: str) -> str:
+    """Der Weg zum Gerät der Steuerung, nie ihre Adresse: Hinweise stehen in jedem Diagnose-Export."""
+    seite = f"http://{netzadresse(host_trennen(host)[0], None)}"
+    for geraet in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):
+        if geraet.configuration_url == seite:
+            return f"/config/devices/device/{geraet.id}"
+    return f"/config/integrations/integration/{DOMAIN}"
+
+
+def stoerung_melden(
+    hass, entry, host: str, label: str, fehler: BaseException | None = None
+) -> None:
     """Ein Problem in die Reparaturen von Home Assistant eintragen.
 
     Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
     wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
     und löst sich von selbst auf, sobald die Anlage wieder antwortet.
+
+    Eine LON-Bridge nennt den Grund; der Hinweis sagt dann, was genau zu tun ist.
     """
+    texte = {"anlage": label or host}
+    if grund := ausfallgrund(fehler):
+        texte["geraet"] = _geraetelink(hass, entry, host)
     ir.async_create_issue(
         hass,
         DOMAIN,
         hinweis_kennung("nicht_erreichbar", host, entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.ERROR,
-        translation_key="nicht_erreichbar",
-        translation_placeholders={"anlage": label or host},
+        translation_key=grund or "nicht_erreichbar",
+        translation_placeholders=texte,
         **eintragsbezug(hass, entry.entry_id),
     )
 
@@ -104,6 +129,12 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._takt = update_interval
         # Fehlschläge in Folge, gleich welcher Art; die erste Antwort setzt sie zurück.
         self._fehlschlaege = 0
+        # Was die LON-Bridge beim letzten Fehlschlag als Ursache nannte.
+        self.ausfallgrund: str | None = None
+        # Ein Ausfall, den die LON-Bridge begründet hat.
+        self._ausfall = False
+        # Ob in dieser Fehlserie schon ein Neustart der Bridge verziehen ist.
+        self._neustart = False
         # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
         self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
@@ -165,8 +196,15 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         später nicht – sie bekommt dann aber trotzdem alle dreißig Sekunden
         eine volle Runde Anfragen. Ist die Steuerung nur überlastet, hält der
         gleichbleibende Takt sie genau darin fest.
+
+        Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Im gewählten Takt
+        sieht der Nutzer gleich, dass sein Handgriff geholfen hat. Schweigt die Bridge oder der Bus
+        oder hört sie erst mit, folgt die Frage schneller, bis der Ausfall feststeht; sonst stünden
+        alte Werte lange wie neue da.
         """
-        if not self._fehlschlaege:
+        if self.ausfallgrund in NACHFRAGE_S and not self._ausfall:
+            return min(self._takt, NACHFRAGE_S[self.ausfallgrund])
+        if not self._fehlschlaege or self.ausfallgrund:
             return self._takt
         return max(self._takt, min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX))
 
@@ -188,8 +226,27 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
-    def _stoerung_melden(self) -> None:
-        stoerung_melden(self.hass, self.config_entry, self.host, self.label)
+    def _ausfallgrund_merken(self, fehler: BaseException) -> None:
+        """Den Grund festhalten; wechselt er im Ausfall, erfährt es sonst niemand."""
+        neu = ausfallgrund(fehler)
+        if neu != self.ausfallgrund and not self.last_update_success:
+            # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
+            self.hass.loop.call_soon(self.async_update_listeners)
+        if neu == LON_SENDER_WARTET and self.last_update_success and not self._neustart:
+            # Die Bridge ist nach einem Neustart zurück; was davor war, zählt einmal nicht mit.
+            self._neustart = True
+            self._fehlschlaege = 1
+        self.ausfallgrund = neu
+
+    def _ist_ausfall(self) -> bool:
+        """Ob der Fehlschlag die Werte kostet; mit Bridge gilt das dann bis zum nächsten gelungenen Abruf."""
+        if self._fehlschlaege < AUSFALL_NACH and self.ausfallgrund not in ENDGUELTIG:
+            return self._ausfall
+        self._ausfall = self._ausfall or self.ausfallgrund is not None
+        return True
+
+    def _stoerung_melden(self, fehler: BaseException) -> None:
+        stoerung_melden(self.hass, self.config_entry, self.host, self.label, fehler)
 
     def _stoerung_zuruecknehmen(self) -> None:
         ir.async_delete_issue(self.hass, DOMAIN, self._hinweis_kennung("nicht_erreichbar"))
@@ -357,18 +414,23 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
+                if self._ausfall and self.verbindung:
+                    self.verbindung.ausfall_vorbei(self.client.messreihe)
+                self.ausfallgrund = None
+                self._ausfall = self._neustart = False
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
+            self._ausfallgrund_merken(err)
             # Ausfall und Rückkehr schreibt Home Assistant je einmal, sobald die Werte wegfallen.
             _LOGGER.debug(
                 "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
-            if self._fehlschlaege >= 3:
-                self._stoerung_melden()
+            if self._ist_ausfall():
+                self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
                 ) from err
@@ -382,9 +444,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             raise
         except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
+            self._ausfallgrund_merken(err)
             _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
-            if self._fehlschlaege >= 3:
-                self._stoerung_melden()
+            if self._ist_ausfall():
+                self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err

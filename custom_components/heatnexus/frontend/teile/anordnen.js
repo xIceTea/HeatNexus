@@ -170,8 +170,15 @@ export const AnordnenMixin = (Basis) =>
     const breiten = anordnung.breite || {};
 
     const folge = ordnungAnwenden(vorhanden.map((karte) => karte.id), anordnung.ordnung || []);
-    const reihenfolge = nachArt ? nachArtOrdnen(folge) : folge;
     const jeKennung = new Map(vorhanden.map((karte) => [karte.id, karte]));
+    // Eine feste Zeile gilt für alle Karten darunter: Sie steht vorn und lässt sich nicht verschieben.
+    const fest = (kennung) => Boolean((jeKennung.get(kennung) || {}).fest);
+    const geordnet = nachArt ? nachArtOrdnen(folge) : folge;
+    const reihenfolge = geordnet.filter((kennung) => !fest(kennung));
+    folge.filter(fest).forEach((kennung) => {
+      jeKennung.get(kennung).knoten.classList.add("voll", "fest");
+      raster.appendChild(jeKennung.get(kennung).knoten);
+    });
     const gelegt = [];
 
     reihenfolge.forEach((kennung) => {

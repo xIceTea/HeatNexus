@@ -168,6 +168,8 @@ def test_fehlt_und_fremde_antwort(apdu):
         apdu.dap_nutzdaten(bytes.fromhex("0B0463"), 99)
     with pytest.raises(apdu.LonFehler, match="another"):
         apdu.dap_nutzdaten(bytes.fromhex("0B010BC8"), 10)
+    with pytest.raises(apdu.LonFehler, match="another"):
+        apdu.dap_nutzdaten(bytes.fromhex("0B0405"), 4)
     frage = apdu.punkt_anfrage(7, 63, 127, 0)
     with pytest.raises(apdu.NichtVorhanden):
         apdu.ebus_nutzdaten(bytes.fromhex("0E0706210AFF1F0000000000000000"), frage)

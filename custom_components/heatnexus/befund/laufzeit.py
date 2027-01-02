@@ -96,6 +96,8 @@ SCHLUESSEL = f"{DOMAIN}_befund"
 SIGNAL_NEU = f"{DOMAIN}_befund_neu_{{}}"
 SIGNAL_STAND = f"{DOMAIN}_befund_stand_{{}}"
 ARTEN_KREIS = ("waermespeicher", "heizgrenze", "raeume", "naechte", "vorlauf")
+# Diese brauchen die Räume oder die Starts der Automatik; ohne Schreibweg gibt es keine.
+NUR_MIT_AUTOMATIK = frozenset({"waermespeicher", "raeume", "naechte", "starts"})
 ARTEN_KESSEL = ("laufzeit", "starts", "energie")
 # Namen wie im Reiter; in der Seitenleiste nennt die Meldung, wozu es einen Hinweis gibt.
 TITEL = {
@@ -163,6 +165,16 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
+def kessel_mit_alarmcode(coordinator: Any) -> list[str]:
+    """Die Kessel, deren Störungen zählen; ein Kessel von Hand beschickt hat keine Brennerstarts."""
+    erzeuger = {
+        "/".join(d["oid"].split("/")[:4])
+        for d in (coordinator.data or {}).get("devices") or []
+        if d.get("oid") and ist_waermeerzeuger(coordinator, d)
+    }
+    return sorted(erzeuger.union(kessel_mit_startzaehler(coordinator)))
+
+
 def hat_kessel(coordinator: Any) -> bool:
     """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
@@ -189,6 +201,8 @@ def abruf(coordinator: Any) -> set[str]:
     for p in kessel_mit_startzaehler(coordinator):
         einstellungen = laufliste.der_baureihe(coordinator, p, "takt").get("einstellungen", ())
         adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
+    if getattr(getattr(coordinator, "client", None), "stoerspeicher_vorhanden", None) is False:
+        adressen |= {f"{p}{ALARMCODE}" for p in kessel_mit_alarmcode(coordinator)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
 
@@ -212,18 +226,27 @@ def kessel_geraet(coordinator: Any, prefix: str) -> str | None:
     return next((d["device_id"] for d in geraete if d.get("oid") == oid), None)
 
 
+def ohne_automatik(coordinator: Any) -> frozenset[str]:
+    """Die Auswertungen, die es an dieser Anlage mangels Automatik nicht geben kann."""
+    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
+    return NUR_MIT_AUTOMATIK if nur_lesend else frozenset()
+
+
 def geraete_der_anlage(
     coordinator: Any, archiv: Any = None
 ) -> list[tuple[str, str, tuple[str, ...]]]:
     """Je Heizkreis und Kessel: Kennung im Befund, Gerät, Arten der Sensoren."""
+    entfaellt = ohne_automatik(coordinator)
+    arten_kreis = tuple(a for a in ARTEN_KREIS if a not in entfaellt)
+    arten_kessel = tuple(a for a in ARTEN_KESSEL if a not in entfaellt)
     liste = [
-        (b["device_id"], b["device_id"], ARTEN_KREIS)
+        (b["device_id"], b["device_id"], arten_kreis)
         for b in (coordinator.data or {}).get("devices") or []
         if b.get("type") == "climate" and b.get("device_id")
     ]
     for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
-            liste.append((p, device_id, ARTEN_KESSEL))
+            liste.append((p, device_id, arten_kessel))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
 
 
@@ -743,7 +766,7 @@ class Sammler:
     def _meldungen_zaehlen(self) -> None:
         """Neue Störungen sofort merken; bis zum nächsten Takt könnte der Eintrag gelöscht sein."""
         c, zeit = self.coordinator, dt_util.now().replace(tzinfo=None)
-        kessel = kessel_mit_startzaehler(c)
+        kessel = kessel_mit_alarmcode(c)
         if self._schritt(
             "meldungen", lambda: meldungszahl.messen(c, self.archiv, kessel, zeit), False
         ):
@@ -1044,7 +1067,14 @@ class Sammler:
         )
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:
-        ergebnis = auswertung.anlage(self.archiv, kontext or self.kontext())
+        kontext = kontext or self.kontext()
+        ergebnis = auswertung.anlage(self.archiv, kontext)
+        entfaellt = ohne_automatik(self.coordinator)
+        if kontext.messung or kontext.versorgte_wirkung:
+            # Der Kessel heizt eine Anlage mit, an der es die Automatik gibt.
+            entfaellt -= {"starts"}
+        for abschnitt in ergebnis["abschnitte"] if entfaellt else ():
+            abschnitt["befunde"] = [b for b in abschnitt["befunde"] if b["art"] not in entfaellt]
         return ergebnis | {"anlage": self.anlage_id, "stand": dt_util.now().isoformat()}
 
     def aktualisieren(self) -> None:

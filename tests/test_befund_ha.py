@@ -1751,6 +1751,30 @@ async def test_der_brennstoff_einer_quelle_zeigt_auf_ihren_vorrat(hass, anlage, 
     }
 
 
+@pytest.mark.parametrize("nur_lesend", [False, True])
+async def test_hinter_der_bridge_fehlt_das_zuruecksetzen_am_kessel(
+    hass, anlage, monkeypatch, nur_lesend
+):
+    """Das Datum der Pflege bleibt, denn es steht in Home Assistant."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.websocket import _entitaeten_einsetzen
+    from custom_components.heatnexus.const import DOMAIN
+
+    sammler = next(iter(anlage[0].sammler.values()))
+    monkeypatch.setattr(sammler.coordinator.client, "nur_lesend", nur_lesend, raising=False)
+    register = er.async_get(hass)
+    register.async_get_or_create("date", DOMAIN, "G1-pflege-reinigung-zuletzt")
+    register.async_get_or_create("button", DOMAIN, "G1-39-94-0-reinigung")
+    befund = {"art": "pflege_reinigung"}
+    abschnitt = {"art": "pflege", "kennung": "G1", "titel": "Kessel", "befunde": [befund]}
+
+    _entitaeten_einsetzen(hass, sammler, {"abschnitte": [abschnitt]})
+
+    assert befund["eingabe"]["art"] == "datum"
+    assert ("zuruecksetzen" in befund["eingabe"]) is not nur_lesend
+
+
 async def test_brennstoff_entitaeten_gelten_nicht_als_verwaist(hass, anlage):
     from custom_components.heatnexus import verwaiste
 
@@ -2485,6 +2509,58 @@ def test_ein_logwin_ohne_startzaehler_ist_ein_kessel():
     assert not any(d["oid"].endswith("/2/80/0") for d in koordinator.data["devices"][1:])
     assert laufzeit.hat_kessel(koordinator)
     assert laufzeit.kessel_mit_startzaehler(koordinator) == []
+
+
+def test_ein_logwin_ohne_startzaehler_zaehlt_seine_stoerungen():
+    """Sonst hieße es „Keine Störung“, während eine anliegt."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import laufzeit, meldungszahl
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = _logwin_koordinator()
+    koordinator.client = SimpleNamespace(stoerspeicher_vorhanden=False)
+    (kessel,) = laufzeit.kessel_mit_alarmcode(koordinator)
+    koordinator.data["oids"] = {f"{kessel}/2/0/0": "18"}
+    archiv = Archiv()
+    assert meldungszahl.messen(koordinator, archiv, [kessel], datetime(2027, 1, 2, 8))
+    assert [e[2] for tag in archiv.meldungen.values() for e in tag] == [18]
+
+
+def test_der_alarmcode_des_logwin_steht_auch_ohne_entitaet_im_abruf():
+    """Nur ohne Störspeicher; sonst kommt die Störung von dort."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    koordinator.client = SimpleNamespace(stoerspeicher_vorhanden=False)
+    (kessel,) = laufzeit.kessel_mit_alarmcode(koordinator)
+    assert f"{kessel}/2/0/0" in laufzeit.abruf(koordinator)
+    koordinator.client.stoerspeicher_vorhanden = True
+    assert f"{kessel}/2/0/0" not in laufzeit.abruf(koordinator)
+
+
+def test_eine_stoerung_an_kessel_und_waermepumpe_zaehlt_einmal():
+    """Beide hängen am selben Knoten; ihre Codes kommen nicht immer im selben Abruf."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import meldungszahl
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = SimpleNamespace(client=SimpleNamespace(stoerspeicher_vorhanden=False), data={})
+    teile = ["/1/60/0", "/1/60/1", "/1/61/0"]
+    archiv = Archiv()
+    folge = (
+        {0: "18"},
+        {0: "18", 1: "18"},
+        {0: "18", 1: "18", 2: "18"},
+        {0: "0", 1: "0"},
+        {1: "18"},
+    )
+    for minute, codes in enumerate(folge):
+        koordinator.data["oids"] = {f"{teile[i]}/2/0/0": code for i, code in codes.items()}
+        meldungszahl.messen(koordinator, archiv, teile, datetime(2027, 1, 2, 8, minute))
+    gezaehlt = [(e[0], e[3]) for tag in archiv.meldungen.values() for e in tag]
+    assert len(gezaehlt) == 3, gezaehlt
 
 
 def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():

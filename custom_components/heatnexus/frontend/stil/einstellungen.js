@@ -205,7 +205,7 @@ export const EINSTELLUNGEN = `
 
   /* Karte „Erster Start“ über der Übersicht. */
   .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
-  .erster-start-laedt { margin: 16px 16px 0; }
+  .erster-start-laedt { margin: 16px 16px 0; background: var(--hn-karte); }
   .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
   .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; opacity: 1; color: inherit; }
   .erster-start-fragen { display: grid; gap: 0 32px; }
@@ -235,6 +235,7 @@ export const EINSTELLUNGEN = `
     border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
   }
   .es-streifen > span:not(.es-dreher) { flex: 1 1 200px; }
+  .es-stand { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .es-dreher {
     flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: var(--hn-radius-kreis);
     border: 2.5px solid var(--hn-linie); border-top-color: var(--hn-akzent); animation: es-dreh 1s linear infinite;

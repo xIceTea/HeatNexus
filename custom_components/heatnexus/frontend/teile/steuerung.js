@@ -54,6 +54,7 @@ export const SteuerungMixin = (Basis) =>
       // Nur an der Anlage mit Hybridmanager; sonst bleibt der Knoten leer.
       { id: "hybridmanager", titel: "Hybridmanager", knoten: this._hybridKarte(anlage) }
     );
+    karten.unshift(...this._nurLesendKarte(karten.filter((karte) => karte.knoten)));
     return karten;
   }
 
@@ -183,7 +184,7 @@ export const SteuerungMixin = (Basis) =>
     abbruch.className = "laufzeit-abbruch";
     abbruch.textContent = this._t("abbrechen");
     abbruch.title = this._t("Vorgabe beenden und zum Programm zurückkehren");
-    if (kreis.uebersteuerung_dauer) laufzeit.appendChild(abbruch);
+    if (kreis.uebersteuerung_dauer && !this._nurLesend) laufzeit.appendChild(abbruch);
     karte.appendChild(laufzeit);
 
     // Sollwertregler
@@ -208,11 +209,14 @@ export const SteuerungMixin = (Basis) =>
     hoch.setAttribute("aria-label", this._t("Sollwert anheben"));
     // Ohne Raumfühler ist der Sollwert die große Zahl der Karte; auch er öffnet den Heizkreis.
     regler.append(runter, this._klickbar(mitte, kreis.entity), hoch);
-    karte.appendChild(regler);
-
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
-    karte.appendChild(rueckmeldung);
+    if (this._nurLesend) {
+      const soll = () => this._sollwertText(kreis.entity, ((this._zustand(kreis.entity) || {}).attributes || {}).temperature);
+      karte.appendChild(this._statuszeile(kreis.entity, "Sollwert", undefined, { text: soll }));
+    } else {
+      karte.append(regler, rueckmeldung);
+    }
 
     // Ohne gemeldeten Sollwert gibt es nichts, wovon − und + zählen könnten.
     const gemeldeterSollwert = () => {
@@ -283,7 +287,7 @@ export const SteuerungMixin = (Basis) =>
     // Bediengerät schreibt. Die Anlage kennt je Kreis nur *einen*
     // Übersteuerungswert – ob er Eco oder Comfort heißt, entscheidet sie
     // daran, ob er unter oder über dem Programmsollwert liegt.
-    if (kreis.uebersteuerung_temperatur && kreis.uebersteuerung_dauer) {
+    if (kreis.uebersteuerung_temperatur && kreis.uebersteuerung_dauer && !this._nurLesend) {
       const paar = document.createElement("div");
       paar.className = "gitter";
       paar.style.marginTop = "12px";
@@ -308,7 +312,8 @@ export const SteuerungMixin = (Basis) =>
       const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe);
       zeile.dataset.stelle = "dauerhaft";
       // Nicht jeder Browser kennt die deutsche Silbentrennung; das weiche Trennzeichen setzt den Strich überall.
-      const wort = zeile.querySelector(".titel").querySelector("span");
+      const titel = zeile.querySelector(".titel");
+      const wort = titel.querySelector("span") || titel;
       wort.textContent = wort.textContent.replace("keitskorrektur", "keits\u00adkorrektur");
       karte.appendChild(zeile);
     }
@@ -422,9 +427,11 @@ export const SteuerungMixin = (Basis) =>
       // konnte: In der Übersicht ließ sich eine Ladung beenden, in der
       // Steuerung nicht.
       const titel = this._mitAnlagenteil(wasser.taste.titel, wasser);
-      const taste = this._bedientaste({ ...wasser.taste, titel }, true);
-      taste.dataset.stelle = "laden";
-      karte.appendChild(taste);
+      if (!this._nurLesend) {
+        const taste = this._bedientaste({ ...wasser.taste, titel }, true);
+        taste.dataset.stelle = "laden";
+        karte.appendChild(taste);
+      }
     }
     return karte;
   }
@@ -498,6 +505,7 @@ export const SteuerungMixin = (Basis) =>
    * hier nichts.
    */
   _zahlFeld(titel, entity, hilfe) {
+    if (this._nurLesend) return this._statuszeile(entity, this._t(titel));
     const zeile = document.createElement("div");
     zeile.className = "status-zeile";
     const links = document.createElement("div");
@@ -631,6 +639,7 @@ export const SteuerungMixin = (Basis) =>
 
   /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile; mit `frage` schreibt es erst nach Bestätigung. */
   _auswahlFeld(titel, entity, hilfe, verwandte, name = titel, frage = "") {
+    if (this._nurLesend) return this._statuszeile(entity, this._t(titel));
     const feld = document.createElement("div");
     feld.className = "feld";
     const beschriftung = document.createElement("div");

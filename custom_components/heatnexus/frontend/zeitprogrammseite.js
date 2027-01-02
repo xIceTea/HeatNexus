@@ -105,9 +105,9 @@ function temperatur(wert, sprache) {
   return `${zahlText(wert, sprache)}${GESCHUETZT}°C`;
 }
 
-/** Das Stromtarifprogramm lässt sich nur ansehen; der Dienst schreibt keine Tarife. */
+/** Nur ansehen lassen sich das Stromtarifprogramm und jedes Programm hinter einer LON-Bridge. */
 export function nurLesen(programm) {
-  return !!programm && programm.art === "tarif";
+  return !!programm && (programm.art === "tarif" || programm.nur_lesend === true);
 }
 
 /** Ein Wert, wie Liste und Zeilen ihn schreiben: Tarif, Ein und Aus oder Temperatur. */

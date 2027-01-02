@@ -736,6 +736,21 @@ def test_gleichnamige_datenpunkte_bekommen_ihre_adresse(client):
     ]
 
 
+def test_der_einzige_eingeschaltete_wert_behaelt_seinen_namen(client):
+    """Die Adresse hilft nur zu unterscheiden, was der Nutzer nebeneinander sieht."""
+    client.devices = [
+        {"oid": "/1/60/0/2/59/0", "name": "Betriebsart", "device_id": "g1"},
+        {
+            "oid": "/1/60/0/20/64/0",
+            "name": "Betriebsart",
+            "device_id": "g1",
+            "enabled_default": False,
+        },
+    ]
+    client._namen_vereindeutigen()
+    assert [d["name"] for d in client.devices] == ["Betriebsart", "Betriebsart (20/64)"]
+
+
 @pytest.mark.parametrize(("sprache", "name"), [("en", "Operating mode"), ("nl", "Bedrijfskeuze")])
 def test_betriebsart_und_betriebswahl_trennen_sich_ohne_adresse(client, sprache, name):
     """Heißen beide Datenpunkte in der fremden Sprache gleich, trennt sie ihr deutscher Name."""
