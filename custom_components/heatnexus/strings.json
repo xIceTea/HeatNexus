@@ -958,6 +958,7 @@
           "fehler": "Error message",
           "alarm": "Alarm message",
           "nicht_erreichbar": "Controller unreachable",
+          "modul_stumm": "Module not responding",
           "serviceausbrand": "Service burn-off running",
           "nach_serviceausbrand": "Boiler off after service burn-off",
           "kaminkehrer": "Chimney sweep active",
@@ -979,6 +980,9 @@
           },
           "betriebsphase": {
             "name": "Operating phase"
+          },
+          "stumme_module": {
+            "name": "Silent modules"
           }
         }
       },
@@ -1261,6 +1265,10 @@
       "title": "{anlage} cannot be reached",
       "description": "No more values arrive from **{anlage}**.\n\nPlease check that the controller is powered on and connected to the network. If it has a new IP address, enter it under Settings → Devices & services → HeatNexus → “Reconfigure”.\n\nThis message disappears by itself once the system responds again."
     },
+    "modul_stumm": {
+      "title": "{anlage}: module not responding",
+      "description": "These parts of the system have returned no values for at least 15 minutes: {module}. The controller itself is reachable.\n\nCheck the module's power supply and bus cable. If it has been removed, run the action “Detect system again”. This message disappears once the module responds again."
+    },
     "stumme_teile": {
       "title": "{anlage}: parts of the system return no values",
       "description": "The controller provides no values for these parts of the system: {teile}.\n\nCheck whether the modules are connected to the bus. An overloaded gateway can also be the cause. Then run the action “Detect system again”. This message disappears once the parts respond again."
@@ -1475,6 +1483,9 @@
     },
     "schreiben_nicht_erreichbar": {
       "message": "The system {anlage} did not answer the write request: no connection or timed out. A later attempt usually succeeds. Data point {oid}."
+    },
+    "modul_stumm": {
+      "message": "{modul} is not responding at the moment and therefore accepts no values. Check the module's power supply and bus cable. Data point {oid}."
     },
     "schreiben_ohne_antwort": {
       "message": "The system did not answer the write request. A later attempt usually succeeds. Data point {oid}, HTTP {status}."

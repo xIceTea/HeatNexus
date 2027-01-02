@@ -958,6 +958,7 @@
           "fehler": "Foutmelding",
           "alarm": "Alarmmelding",
           "nicht_erreichbar": "Regelaar niet bereikbaar",
+          "modul_stumm": "Module antwoordt niet",
           "serviceausbrand": "Service-uitbranden loopt",
           "nach_serviceausbrand": "Ketel uit na service-uitbranden",
           "kaminkehrer": "Schoorsteenveger actief",
@@ -979,6 +980,9 @@
           },
           "betriebsphase": {
             "name": "Bedrijfsfase"
+          },
+          "stumme_module": {
+            "name": "Zwijgende modules"
           }
         }
       },
@@ -1261,6 +1265,10 @@
       "title": "{anlage} is niet bereikbaar",
       "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
+    "modul_stumm": {
+      "title": "{anlage}: module antwoordt niet",
+      "description": "Deze delen van de installatie leveren al minstens 15 minuten geen waarden meer: {module}. De regelaar zelf is bereikbaar.\n\nControleer de voeding en de buskabel van de module. Is de module verwijderd, voer dan de actie „Installatie opnieuw herkennen” uit. Zodra de module weer antwoordt, verdwijnt deze melding."
+    },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",
       "description": "De regelaar levert geen waarden voor deze delen van de installatie: {teile}.\n\nControleer of de modules met de bus zijn verbonden. Ook een overbelaste gateway kan de oorzaak zijn. Voer daarna de actie „Installatie opnieuw herkennen” uit. Zodra de delen weer antwoorden, verdwijnt deze melding."
@@ -1475,6 +1483,9 @@
     },
     "schreiben_nicht_erreichbar": {
       "message": "De installatie {anlage} heeft de schrijfopdracht niet beantwoord: geen verbinding of tijd verstreken. Een latere poging lukt meestal. Datapunt {oid}."
+    },
+    "modul_stumm": {
+      "message": "{modul} antwoordt momenteel niet en neemt daarom geen waarden aan. Controleer de voeding en de buskabel van de module. Datapunt {oid}."
     },
     "schreiben_ohne_antwort": {
       "message": "De installatie heeft de schrijfopdracht niet beantwoord. Een latere poging lukt meestal. Datapunt {oid}, HTTP {status}."

@@ -244,6 +244,23 @@ def test_ohne_antwort_versucht_es_der_steller_bald_wieder(s, regel, fehler):
     assert ausfuehren(steller, e, jetzt=JETZT + timedelta(minutes=6)) is True
 
 
+class ModulStumm(Exception):
+    translation_key = "modul_stumm"
+
+
+def test_ein_stummes_modul_lehnt_nichts_ab(s, regel):
+    """Gesendet wurde nichts: kurze Pause ohne Wachstum, und es bleibt nichts zu bestätigen."""
+    schreiber = Schreiber(ModulStumm("EG"))
+    steller = s.Steller("/1/15/0", UML, schreiber)
+    e = entscheidung(regel, regel.Aktion("zurueck"))
+    for minuten in (0, 6, 12):
+        ausfuehren(steller, e, jetzt=JETZT + timedelta(minutes=minuten))
+    assert steller.stand.ablehnungen == 0 and not steller.unbestaetigt
+    assert "Modul des Heizkreises antwortet nicht" in steller.stand.protokoll[0]["text"]
+    schreiber.fehler = None
+    assert ausfuehren(steller, e, jetzt=JETZT + timedelta(minutes=18)) is True
+
+
 @pytest.mark.parametrize(
     ("fehler", "sicherheit", "grund", "minuten"),
     [

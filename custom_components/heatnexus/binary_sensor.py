@@ -20,7 +20,7 @@ from .automatik.system import anmelden as system_anmelden
 from .const import POLL_FAST
 from .entity import MeldungsQuelle, WindhagerEntity, async_setup_entities
 from .geraete.brenner import brennt
-from .helpers import brennerphase, parse_value
+from .helpers import brennerphase, modul_stumm, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -117,7 +117,9 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
 
     @property
     def available(self) -> bool:
-        # Fehlt der eigene Wert, entscheiden die weiteren Quellen allein.
+        # Fehlt der eigene Wert, entscheiden die weiteren Quellen allein, außer ihr Modul schweigt.
+        if self._modul_stumm or modul_stumm(self.coordinator, *self._zusaetzlich_im_abruf):
+            return False
         return super().available or (
             self.coordinator.last_update_success and bool(self._oder_werte())
         )

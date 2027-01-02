@@ -53,6 +53,23 @@ const REINIGUNG = befund("pflege_reinigung", "hinweis", 3, { rest_h: 21 });
 const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
 
 {
+  const { element, binden } = bauen();
+  const anlage = { id: "a", anlagenzustand: "sensor.zustand", stoerungen: [] };
+  const mit = (attributes) => {
+    element._hass.states["sensor.zustand"] = { state: "modul_stumm", attributes };
+    return element._zuTunModul(anlage);
+  };
+  binden();
+  const [zeile] = mit({ stumme_module: ["BioWIN", "EG"] });
+  gleich("Modul: antwortet nicht, mit Namen", [zeile.titel, zeile.angabe, zeile.dringend], [
+    "Modul antwortet nicht",
+    "BioWIN · EG · Stromversorgung und Busleitung prüfen.",
+    true,
+  ]);
+  gleich("Modul: ohne stummes Modul kein Punkt", mit({}), []);
+}
+
+{
   const { karte } = bauen({ pflege: [WARTUNG, REINIGUNG] });
   gleich("Pflege: nur Fälliges steht da", titel(karte), ["Reinigung in 3 Tagen fällig"]);
   gleich("Pflege: Gerät und Rest darunter", angaben(karte), ["BioWIN · Rest 21\u202fh"]);

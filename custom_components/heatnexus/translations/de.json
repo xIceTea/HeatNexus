@@ -958,6 +958,7 @@
           "fehler": "Fehler-Meldung",
           "alarm": "Alarm-Meldung",
           "nicht_erreichbar": "Steuerung nicht erreichbar",
+          "modul_stumm": "Modul antwortet nicht",
           "serviceausbrand": "Serviceausbrand läuft",
           "nach_serviceausbrand": "Kessel aus nach Serviceausbrand",
           "kaminkehrer": "Kaminkehrer aktiv",
@@ -979,6 +980,9 @@
           },
           "betriebsphase": {
             "name": "Betriebsphase"
+          },
+          "stumme_module": {
+            "name": "Stumme Module"
           }
         }
       },
@@ -1261,6 +1265,10 @@
       "title": "{anlage} ist nicht erreichbar",
       "description": "Von der Anlage **{anlage}** kommen keine Werte mehr.\n\nBitte prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist. Hat sie eine neue IP-Adresse, trage diese unter Einstellungen → Geräte & Dienste → HeatNexus → „Neu konfigurieren“ ein.\n\nDiese Meldung verschwindet von selbst, sobald die Anlage wieder antwortet."
     },
+    "modul_stumm": {
+      "title": "{anlage}: Modul antwortet nicht",
+      "description": "Diese Teile der Anlage liefern seit mindestens 15 Minuten keine Werte mehr: {module}. Die Steuerung selbst ist erreichbar.\n\nPrüfe die Stromversorgung und die Busleitung des Moduls. Ist es ausgebaut, führe die Aktion „Anlage neu erkennen“ aus. Sobald das Modul wieder antwortet, verschwindet diese Meldung."
+    },
     "stumme_teile": {
       "title": "{anlage}: Teile der Anlage liefern keine Werte",
       "description": "Zu diesen Teilen der Anlage liefert die Steuerung keine Werte: {teile}.\n\nPrüfe, ob die Module mit dem Bus verbunden sind. Auch ein überlastetes Gateway kann der Grund sein. Führe danach die Aktion „Anlage neu erkennen“ aus. Sobald die Teile wieder antworten, verschwindet diese Meldung."
@@ -1475,6 +1483,9 @@
     },
     "schreiben_nicht_erreichbar": {
       "message": "Die Anlage {anlage} hat den Schreibvorgang nicht beantwortet: keine Verbindung oder Zeit abgelaufen. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."
+    },
+    "modul_stumm": {
+      "message": "{modul} antwortet zurzeit nicht und nimmt deshalb keine Werte an. Prüfe die Stromversorgung und die Busleitung des Moduls. Datenpunkt {oid}."
     },
     "schreiben_ohne_antwort": {
       "message": "Die Anlage hat den Schreibvorgang nicht beantwortet. Ein späterer Versuch gelingt meist. Datenpunkt {oid}, HTTP {status}."

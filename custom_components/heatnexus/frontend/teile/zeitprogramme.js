@@ -53,10 +53,14 @@ const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte speichere g
 
 const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
 const OHNE_ANTWORT = "Die Steuerung hat nicht geantwortet. Ob die Änderung gilt, zeigt der nächste Abruf.";
+const MODUL_STUMM = "Das Modul antwortet nicht. Die Änderung wurde nicht gespeichert.";
 const STUMM = ["schreiben_nicht_erreichbar", "schreiben_ohne_antwort"];
 // Bricht die Verbindung zu Home Assistant ab, kommt statt eines Fehlers eine Zahl.
-const schreibhinweis = (fehler) =>
-  typeof fehler === "number" || STUMM.includes(fehler && fehler.translation_key) ? OHNE_ANTWORT : ABGELEHNT;
+const schreibhinweis = (fehler) => {
+  const schluessel = fehler && fehler.translation_key;
+  if (schluessel === "modul_stumm") return MODUL_STUMM;
+  return typeof fehler === "number" || STUMM.includes(schluessel) ? OHNE_ANTWORT : ABGELEHNT;
+};
 
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";

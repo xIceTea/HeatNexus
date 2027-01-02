@@ -82,6 +82,16 @@ def meldungscodes(raw: str | None) -> list[tuple[str, int]]:
     return [(buchstabe, int(code)) for buchstabe, code in _CODE_RE.findall(raw or "")]
 
 
+def busausfall_gemeldet(daten: dict) -> bool:
+    """Ob die Steuerung den Ausfall eines Moduls selbst meldet: AL 186 „Keine Kommunikation mit MES Modul“."""
+    if any(("A", 186) in meldungscodes(roh) for roh in (daten.get("status") or {}).values()):
+        return True
+    return any(
+        e.get("aktiv") and e.get("symbol") == "A" and str(e.get("code")).lstrip("0") == "186"
+        for e in daten.get("stoerspeicher") or []
+    )
+
+
 def artname(buchstabe: str, sprache: str = "de") -> str:
     """„Fehler“, „Alarm“ oder „Info“ in der Sprache; eine unbekannte Art gilt als Fehler."""
     return _ART[sprache].get(buchstabe, _ART[sprache]["E"])

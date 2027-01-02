@@ -30,6 +30,7 @@ from .const import (
     NACHFASS_INTERVALL,
     UPDATE_INTERVAL,
 )
+from .error_texts import busausfall_gemeldet
 from .exceptions import WindhagerError, mit_text
 from .hinweise import eintragsbezug, hinweis_kennung
 from .moduluhren import Uhrenpruefung
@@ -218,6 +219,27 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             **eintragsbezug(self.hass, self.config_entry.entry_id),
         )
 
+    def _stumme_module_melden(self, daten: dict) -> None:
+        """Ein Reparatureintrag, solange Module nicht antworten; die Steuerung kann das mit AL 186 selbst melden."""
+        kennung = self._hinweis_kennung("modul_stumm")
+        module = daten.get("stumme_module") or {}
+        if not module or busausfall_gemeldet(daten):
+            ir.async_delete_issue(self.hass, DOMAIN, kennung)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            kennung,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="modul_stumm",
+            translation_placeholders={
+                "anlage": self.label or self.host,
+                "module": ", ".join(module.values()),
+            },
+            **eintragsbezug(self.hass, self.config_entry.entry_id),
+        )
+
     def _strukturaenderung_weitergeben(self) -> None:
         """Eine geänderte Anlagenstruktur an den Vollabzug weiterreichen.
 
@@ -364,6 +386,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
+                self._stumme_module_melden(data)
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
