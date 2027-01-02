@@ -2733,7 +2733,7 @@
   "LON-Bus wird nicht unterstützt": "LON bus not supported",
   "Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.": "It runs at 78 kbit/s. The bridge can only listen there and cannot request values.",
   "Busadresse doppelt vergeben": "Duplicate bus address",
-  "Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus.": "If two bridges are connected, unplug the LON cable of one of them and turn the transmitter back on. If you only have one, leave it off.",
+  "Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.": "If two bridges are connected, unplug the LON cable of one of them and turn the transmitter back on. If you only have one, leave it off. Devices of the heating system stay connected.",
   "Fehler beim Senden": "Transmission error",
   "Die Bridge hat den Sender abgeschaltet. Ziehe ihr Netzteil und prüfe die Verdrahtung, bevor du es wieder einsteckst.": "The bridge has turned off the transmitter. Unplug its power supply and check the wiring before you plug it back in.",
   "Nicht erreichbar": "Not reachable",
